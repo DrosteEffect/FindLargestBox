@@ -4,10 +4,10 @@ function findLargestBox3D_Test()
 %% Dependencies %%
 %
 % * MATLAB R2009b or later.
-% * findLargestBox3D.m and test_flb_fun.m
+% * findLargestBox3D.m and test_mat_fun.m
 %
-% See also FINDLARGESTBOX3D TEST_FLB_FUN
-obj = test_flb_fun(@findLargestBox3D);
+% See also FINDLARGESTBOX3D TEST_MAT_FUN
+obj = test_mat_fun(@findLargestBox3D);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check

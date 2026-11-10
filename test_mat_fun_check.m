@@ -1,19 +1,19 @@
-function test_flb_fun_check()
+function test_mat_fun_check()
 % Quick sanity check of the findLargestBox test class.
 %
 %% Dependencies %%
 %
 % * MATLAB R2017a or later.
-% * test_flb_fun.m
+% * test_mat_fun.m
 %
-% See also TEST_FLB_FUN
-obj = test_flb_fun(@deal);
+% See also TEST_MAT_FUN
+obj = test_mat_fun(@deal);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_flb_fun_check
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_mat_fun_check
 function mainfun(chk)
 % All should pass:
 chk.i([],'',{},"X").o([],'',{},"X")

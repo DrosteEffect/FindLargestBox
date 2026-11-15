@@ -16,6 +16,14 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%findLargestBox3D_Test
 function mainfun(chk)
 %
+%% Fifth Output %%
+%
+% Union volume (5th output): two overlapping 90-voxel slabs, union = 90+90-27
+M = false(10,10,3);
+M(:,4:6,:) = true;
+M(4:6,:,:) = true;
+chk.i(M).o([4,6,1,10,1,3;1,10,4,6,1,3],[3,10,3;10,3,3],90,@i,153)
+%
 %% Edge Cases: Empty Arrays %%
 %
 % Empty array (0x0x0)
@@ -49,7 +57,7 @@ chk.i(M).o([],[],0)
 % Full-thickness AND = true(5,6). findLargestBox2D -> [1,5,1,6], area=30.
 % bestBox (perm) = [1,5, 1,6, 1,4].
 % invPerm=[3,1,2]: pos1<-pos3=[1,4], pos2<-pos1=[1,5], pos3<-pos2=[1,6].
-% Final bbox = [1,4, 1,5, 1,6] = [r1,r2, c1,c2, p1,p2]. dims=[4,5,6].
+% Final bIdx = [1,4, 1,5, 1,6] = [r1,r2, c1,c2, p1,p2]. bSize=[4,5,6].
 M = true(4,5,6);
 chk.i(M).o([1,4,1,5,1,6],[4,5,6],120)
 %
@@ -66,7 +74,7 @@ chk.i(M).o([1,1,1,5,1,8],[1,5,8],40)
 % Single slab (one col), 2D footprint=true(6,8), area=48. vol=48.
 % bestBox (perm)=[1,6,1,8,1,1]. invPerm=[1,3,2].
 % pos1<-pos1=[1,6](rows), pos2<-pos3=[1,1](cols), pos3<-pos2=[1,8](pages).
-% Final bbox=[1,6,1,1,1,8]. dims=[6,1,8].
+% Final bIdx=[1,6,1,1,1,8]. bSize=[6,1,8].
 M = true(6,1,8);
 chk.i(M).o([1,6,1,1,1,8],[6,1,8],48)
 %
@@ -78,7 +86,7 @@ chk.i(M).o([1,6,1,7,1,1],[6,7,1],42)
 % iszV=[1,1,10]: min=1, tied at positions 1 and 2; MATLAB min returns idm=1.
 % Slab over rows (jszP=1). Single slab = true(1,10) [cols x pages].
 % area=10, vol=10. bestBox perm=[1,1,1,10,1,1].
-% invPerm=[3,1,2]: bbox=[1,1,1,1,1,10]. dims=[1,1,10].
+% invPerm=[3,1,2]: bIdx=[1,1,1,1,1,10]. bSize=[1,1,10].
 M = true(1,1,10);
 chk.i(M).o([1,1,1,1,1,10],[1,1,10],10)
 %
@@ -96,7 +104,7 @@ chk.i(M).o([],[],0)
 % iszV=[5,5,5]: idm=1 (tied). Slab over rows.
 % At ii=3, jj=3: slice of row 3 has one true at col=3, page=3.
 % findLargestBox2D -> [3,3,3,3], area=1. vol=1.
-% bestBox perm=[3,3,3,3,3,3]. invPerm=[3,1,2]: bbox=[3,3,3,3,3,3].
+% bestBox perm=[3,3,3,3,3,3]. invPerm=[3,1,2]: bIdx=[3,3,3,3,3,3].
 M = false(5,5,5);
 M(3,3,3) = true;
 chk.i(M).o([3,3,3,3,3,3],[1,1,1],1)
@@ -109,7 +117,7 @@ chk.i(M).o([3,3,3,3,3,3],[1,1,1],1)
 %   area=25, vol=50. bestVol=50.
 % ii=1, jj=3 (thickness=3): AND has (col=3,page=3)=false. Best area=10, vol=30. No update.
 % Best: rows 1:2, full 5x5 footprint. bestBox_perm=[1,5,1,5,1,2].
-% invPerm=[3,1,2]: bbox=[1,2, 1,5, 1,5]. dims=[2,5,5].
+% invPerm=[3,1,2]: bIdx=[1,2, 1,5, 1,5]. bSize=[2,5,5].
 M = true(5,5,5);
 M(3,3,3) = false;
 chk.i(M,'maxN',1).o([1,2,1,5,1,5],[2,5,5],50)
@@ -425,7 +433,7 @@ chk.i(M,'maxN',1).o([5,8,1,8,1,8],[4,8,8],256)
 %   2D footprint (jszR=5 cols, jszC=5 pages): pattern [1,0,1,1,1] repeated across 5 page-cols.
 %   Best rect: cols 3:5 (original cols), all 5 pages -> 2D area = 3*5=15. vol=15*2=30.
 %   inv perm [3,1,2]: r=2:3 (slab rows), c=3:5 (2D rows=original cols), p=1:5 (2D cols=pages).
-%   bbox=[2,3, 3,5, 1,5]. dims=[2,3,5]. vol=30.
+%   bIdx=[2,3, 3,5, 1,5]. bSize=[2,3,5]. vol=30.
 M2D = logical([1,0,1,0,0; 1,0,1,1,1; 1,1,1,1,1; 1,0,0,1,0]);
 M = repmat(M2D, [1,1,5]);
 chk.i(M,'maxN',1).o([2,3,3,5,1,5],[2,3,5],30)
@@ -624,7 +632,7 @@ chk.i(M,'maxN',1).o([1,9,1,9,1,4],[9,9,4],324)
 % Rows 1:3 give thickness 3, area=64, vol=192. Best = 256 at rows 5:8.
 % Wait: the slab is over original rows, and the footprint = AND of each row slice.
 % Rows 5:8: M(5:8,:,:)=true(4,8,8), so slices are all-true 8x8. AND = true 8x8. area=64.
-% Slab rows 5:8, all cols, all pages => [5,8, 1,8, 1,8], dims=[4,8,8], vol=256.
+% Slab rows 5:8, all cols, all pages => [5,8, 1,8, 1,8], bSize=[4,8,8], vol=256.
 M = true(8,8,8);
 M(4,:,:) = false;
 chk.i(M,'maxN',1).o([5,8,1,8,1,8],[4,8,8],256)
@@ -644,7 +652,7 @@ chk.i(M,'maxN',1).o([5,8,1,8,1,8],[4,8,8],256)
 %   Best 2D rect in [1,0,1,1,1] (5-row matrix, all 5 pages identical pattern):
 %   Pattern per col (in 2D row direction): [1,0,1,1,1]. Best rect crosses cols 3:5 (all 5 pages).
 %   2D area = 3*5=15 (rows=cols 3:5 of original, cols=pages 1:5). Vol=15*2=30.
-%   bbox in perm space: [3,5, 1,5, 2,3]. Inv perm [3,1,2]: r=2:3, c=3:5, p=1:5.
+%   bIdx in perm space: [3,5, 1,5, 2,3]. Inv perm [3,1,2]: r=2:3, c=3:5, p=1:5.
 M2D = logical([1,0,1,0,0; 1,0,1,1,1; 1,1,1,1,1; 1,0,0,1,0]);
 M = repmat(M2D, [1,1,5]);
 chk.i(M,'maxN',1).o([2,3,3,5,1,5],[2,3,5],30)
@@ -680,9 +688,9 @@ chk.i(1:2,1:2,[1,NaN]).e('SC:findLargestBox3D:voxP:nonfiniteValues')
 chk.i([1,2.5],1:2,1:2).e('SC:findLargestBox3D:voxR:fractionalValues')
 chk.i(1:2,[1,2.5],1:2).e('SC:findLargestBox3D:voxC:fractionalValues')
 chk.i(1:2,1:2,[1,2.5]).e('SC:findLargestBox3D:voxP:fractionalValues')
-chk.i([0,1],1:2,1:2).e('SC:findLargestBox3D:voxR:negativeValues')
-chk.i(1:2,[-1,1],1:2).e('SC:findLargestBox3D:voxC:negativeValues')
-chk.i(1:2,1:2,[0,1]).e('SC:findLargestBox3D:voxP:negativeValues')
+chk.i([0,1],1:2,1:2).e('SC:findLargestBox3D:voxR:nonpositiveValues')
+chk.i(1:2,[-1,1],1:2).e('SC:findLargestBox3D:voxC:nonpositiveValues')
+chk.i(1:2,1:2,[0,1]).e('SC:findLargestBox3D:voxP:nonpositiveValues')
 %
 % All three index vectors must have equal lengths.
 chk.i(1:2,1:3,1:2).e('SC:findLargestBox3D:indices:differentLengths')

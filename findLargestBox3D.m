@@ -1,7 +1,7 @@
-function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
+function [bIdx,bSize,volume,info,uniV] = findLargestBox3D(mask,varargin)
 % Find the largest usable axis-aligned box in a 3D boolean mask.
 %
-% Finds the maximum-volume axis-aligned rectangular cuboids within a 3D
+% Finds the maximum-volume axis-aligned rectangular cuboid(s) within a 3D
 % boolean mask using exact slab-collapse along the smallest dimension. The
 % mask uses TRUE/non-zero for usable voxels and FALSE/zero for blocked voxels.
 % For each slab range, a 2D footprint is analyzed using findLargestBox2D.
@@ -9,10 +9,10 @@ function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %
 %%% Syntax %%%
 %
-%   bbox = findLargestBox3D(mask)
-%   bbox = findLargestBox3D(voxR,voxC,voxP)
-%   bbox = findLargestBox3D(...,<name-value options>)
-%   [bbox,dims,volume,info,uniV] = findLargestBox3D(...)
+%   bIdx = findLargestBox3D(mask)
+%   bIdx = findLargestBox3D(voxR,voxC,voxP)
+%   bIdx = findLargestBox3D(...,<name-value options>)
+%   [bIdx,bSize,volume,info,uniV] = findLargestBox3D(...)
 %
 %% Algorithm %%
 %
@@ -27,7 +27,7 @@ function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %       - Apply depth bounds and blocked-slab early exit
 % 3. Map final box back to original coordinate system
 %
-% Time complexity:  O(M*N^2) where N = min dimension, M = product of other dims
+% Time complexity:  O(M*N^2) where N = min dimension, M = product of the other two dimension sizes
 % Space complexity: O(M) for the 2D slab footprint
 %
 % For index inputs, no explicit mask matrices are created - all processing
@@ -38,15 +38,15 @@ function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %   >> mask = false(9,9,9);
 %   >> mask(2:3, 2:5, 2:4) = true; % 2x4x3
 %   >> mask(3:5, 3:7, 3:6) = true; % 3x5x4
-%   >> [bbox, dims, volume] = findLargestBox3D(mask)
-%   bbox = [3,5, 3,7, 3,6]
-%   dims = [3,5,4]
+%   >> [bIdx, bSize, volume] = findLargestBox3D(mask)
+%   bIdx = [3,5, 3,7, 3,6]
+%   bSize = [3,5,4]
 %   volume = 60
 %
 %   >> [voxR,voxC,voxP] = ind2sub(size(mask), find(mask));
-%   >> [bbox, dims, volume] = findLargestBox3D(voxR,voxC,voxP)
-%   bbox = [3,5, 3,7, 3,6]
-%   dims = [3,5,4]
+%   >> [bIdx, bSize, volume] = findLargestBox3D(voxR,voxC,voxP)
+%   bIdx = [3,5, 3,7, 3,6]
+%   bSize = [3,5,4]
 %   volume = 60
 %
 %   >> [~,~,~,info] = findLargestBox3D(mask);
@@ -103,18 +103,19 @@ function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %
 %% Output Arguments %%
 %
-%   bbox = Nx6 matrix with columns [r1,r2, c1,c2, p1,p2], the corner
+%   bIdx = Nx6 matrix with columns [r1,r2, c1,c2, p1,p2], the corner
 %          indices of the largest cuboid(s) consisting of usable voxels, where:
 %          r1,r2 = first and last row indices,
 %          c1,c2 = first and last column indices,
 %          p1,p2 = first and last page indices.
-%          If no cuboid is found then bbox=[].
-%   dims = Nx3 matrix with columns [h,w,d], the cuboid size(s), where:
+%          If no cuboid is found then bIdx=[].
+%   bSize = Nx3 matrix with columns [h,w,d], the cuboid size(s), where:
 %          h,w,d = the height, width, & depth of the cuboid(s), in voxels.
-%          If no cuboid is found then dims=[].
-%   volume = Numeric scalar, the volume of the largest cuboid, in voxels.
+%          If no cuboid is found then bSize=[].
+%   volume = Numeric scalar, the volume of the cuboid(s), in voxels.
 %   info = Structure with geometry information about the k-th cuboid:
-%          .box(k).indices   : same as output <bbox>
+%          .box(k).indices   : same as output <bIdx> k-th row
+%          .box(k).size      : same as output <bSize> k-th row
 %          .box(k).volume    : same as output <volume>
 %          .box(k).corners   : [r1-1/2,r2+1/2, c1-1/2,c2+1/2, p1-1/2,p2+1/2]
 %          .box(k).diagonal  : distance between farthest corners
@@ -139,26 +140,26 @@ function [bbox,dims,volume,info,uniV] = findLargestBox3D(mask,varargin)
 % * findLargestBox2D.m
 % * MATLAB R2008b or later.
 %
-% See also FINDLARGESTBOX3D_GUI FINDLARGESTBOX3D_TEST FINDLARGESTBOX2D
-% SPARSE FULL FIND IND2SUB ACCUMARRAY PERMUTE CONVHULLN ALPHASHAPE
+% See also FINDLARGESTBOX3D_GUI FINDLARGESTBOX3D_TEST
+% FINDLARGESTBOX2D FINDLARGESTBOXND
+% FIND IND2SUB ACCUMARRAY PERMUTE CONVHULLN ALPHASHAPE
 % REGIONPROPS3 IMFILL BWLABELN BWCONNCOMP BWAREAOPEN
 tic0 = tic();
-bbox = [];
-dims = [];
 uniV = 0;
+bIdx = [];
+bSize = [];
 volume = 0;
 time2D = 0;
 % Release | Feature
 % --------|--------
 % R2016b  | string class & curly brace indexing   [only if string supplied]
 % R2008b  | tic/toc with timer ID: tic0=tic(); ... toc(tic0)
+% R2008a  | onCleanup
 % R2008a  | assert(cond,id,fmt,args...)
 % R2007a  | structfun with function handle and 'UniformOutput',false
 % R2007a  | arrayfun with multiple input arrays: arrayfun(@f,A1,...,An)
 % R2007a  | cellfun with 'UniformOutput',false
 % R2007a  | nested functions
-%
-%% Default Options %%
 %
 stpo = struct(... Default option values
 	'display','silent', 'maxN',Inf, 'minVolume',1, 'maxVolume',Inf, ...
@@ -169,6 +170,7 @@ stpo = struct(... Default option values
 %
 arg = cellfun(@flb3ss2c,varargin,'UniformOutput',false);
 ixc = cellfun('isclass',arg,'char') & cellfun('ndims',arg)<3 & cellfun('size',arg,1)==1;
+%
 if any(ixc) % options as <name-value> pairs
 	ix1 = find(ixc,1,'first');
 	opts = cell2struct(arg(ix1+1:2:end),arg(ix1:2:end),2);
@@ -214,9 +216,11 @@ switch numel(varargin)
 		assert(isreal(mask),...
 			'SC:findLargestBox3D:mask:complexData',...
 			'1st input <mask> must be real (not complex).')
-		assert(all(isfinite(mask(:))),...
-			'SC:findLargestBox3D:mask:nonfiniteData',...
-			'1st input <mask> must have finite values only (not Inf/NaN).')
+		if isfloat(mask)
+			assert(all(isfinite(mask(:))),...
+				'SC:findLargestBox3D:mask:nonfiniteData',...
+				'1st input <mask> must have finite values only (not Inf/NaN).')
+		end
 		iszV = size(mask);
 		iszV(end+1:3) = 1;
 	case 2
@@ -240,11 +244,6 @@ if numel(iszV)~=3 || ~nTotal
 	info.timeTotal = toc(tic0);
 	return
 end
-%
-assert(nTotal <= 9007199254740992,... % flintmax('double') = 2^53
-	'SC:findLargestBox3D:volumeTooLarge',...
-	'Mask volume (%dx%dx%d) exceeds 2^53, use smaller dimensions.',...
-	iszV(1), iszV(2), iszV(3));
 %
 %% Identify Smallest Dimension and Setup Iteration %%
 %
@@ -272,14 +271,14 @@ if isx
 	vxDim2 = vxAll{idmPerm(2)}; % Second dimension in 2D slice
 	vxSlab = vxAll{idmPerm(3)}; % The dimension to iterate through
 	%
-	% Organize indices by slab for fast lookup
+	% Organize indices by slab for fast lookup: the unique [dim1,dim2] rows of every slab
 	tmp = 1:numel(vxSlab);
-	slabIdx = accumarray(vxSlab, tmp(:), [jszP,1], @(x){x}, {[]});
+	slabIdx = accumarray(vxSlab, tmp(:), [jszP,1], @(x){unique([vxDim1(x),vxDim2(x)],'rows')}, {zeros(0,2)});
 end
 %
 %% Display Setup %%
 %
-wsvs = strcmpi(stpo.display,'verbose') + ...-1:progress 1:verbose 2:summary
+wsvs = strcmpi(stpo.display,'verbose') + ...-1:waitbar 1:verbose 2:summary
 	2*strcmpi(stpo.display,'summary') - strcmpi(stpo.display,'waitbar');
 %
 if wsvs
@@ -309,21 +308,26 @@ opts2D = struct('display','silent', 'maxN',stpo.maxN,...
 	'minHeight',tempMin(idmPerm(1)), 'maxHeight',tempMax(idmPerm(1)),...
 	'minWidth', tempMin(idmPerm(2)), 'maxWidth', tempMax(idmPerm(2)));
 %
+% The 2D function rejects size limits that contradict its area limits
+minDims2 = opts2D.minHeight * opts2D.minWidth;
+maxDims2 = opts2D.maxHeight * opts2D.maxWidth;
+%
 for ii = 1:jszP
 	%
 	% Initialize slab accumulator
 	if isx % indices
-		% do nothing
+		slabCoords = slabIdx{ii};
 	else % logical or numeric
 		slab = true(jszR,jszC);
 	end
 	%
-	for jj = ii:jszP
+	% Apply maxDepth constraint: do not extend slabs beyond max depth
+	for jj = ii:min(jszP,ii+slabMax-1)
 		slabCnt = slabCnt + 1;
 		thickness = jj - ii + 1;
 		%
 		if abs(wsvs)==1
-			nItr = (ii-1) * (2*jszP - ii + 2) / 2 + (jj - ii + 1);
+			nItr = (ii-1) * (2*jszP - ii + 2) / 2 + (jj - ii);
 			tETR = flb3TimeText(toc(tic0)*(tItr-nItr)./nItr);
 			tTmp = sprintf('%d of %d    ETR: %s', nItr+1, tItr, tETR);
 			if wsvs>0
@@ -336,32 +340,13 @@ for ii = 1:jszP
 		%
 		if isx % indices
 			%
-			% Compute intersection of coordinates across slabs ii:jj
-			if isempty(slabIdx{ii})
-				break % First slab is blocked
-			end
-			%
-			% Start with first slab
-			idx = slabIdx{ii};
-			slabCoords = unique([vxDim1(idx), vxDim2(idx)], 'rows');
-			%
-			% Intersect with each subsequent slab
-			for kk = ii+1:jj
-				if isempty(slabCoords)
-					break % Intersection already empty
-				end
-				if isempty(slabIdx{kk})
-					slabCoords = []; % Blocked slab means empty intersection
-					break
-				end
-				%
-				idx = slabIdx{kk};
-				nextCoords = unique([vxDim1(idx), vxDim2(idx)], 'rows');
-				slabCoords = intersect(slabCoords, nextCoords, 'rows');
+			% Intersect the footprint with the coordinates of slab jj
+			if jj>ii
+				slabCoords = intersect(slabCoords,slabIdx{jj},'rows');
 			end
 			%
 			if isempty(slabCoords)
-				break % No intersection across all slabs
+				break % Footprint contains no usable voxels
 			end
 			%
 		else % logical or numeric
@@ -385,11 +370,6 @@ for ii = 1:jszP
 			%
 		end
 		%
-		% Apply maxDepth constraint: stop extending slabs beyond max depth
-		if thickness > slabMax
-			break
-		end
-		%
 		% Apply minDepth constraint: skip 2D call if not thick enough yet
 		if thickness < slabMin
 			continue
@@ -398,7 +378,7 @@ for ii = 1:jszP
 		% Compute 2D area bounds from volume constraints and slab thickness
 		minArea2 = ceil(stpo.minVolume / thickness);
 		maxArea2 = floor(stpo.maxVolume / thickness);
-		if minArea2 > maxArea2
+		if minArea2>maxArea2 || minDims2>maxArea2 || maxDims2<minArea2
 			continue % Cannot satisfy volume constraints at this thickness
 		end
 		%
@@ -409,9 +389,9 @@ for ii = 1:jszP
 		% Pass to 2D function
 		tic2 = tic();
 		if isx % indices
-			[bbox2,~,area2] = findLargestBox2D(slabCoords(:,1),slabCoords(:,2),opts2D);
+			[bIdx2,~,area2] = findLargestBox2D(slabCoords(:,1),slabCoords(:,2),opts2D);
 		else % logical or numeric
-			[bbox2,~,area2] = findLargestBox2D(slab,opts2D);
+			[bIdx2,~,area2] = findLargestBox2D(slab,opts2D);
 		end
 		time2D = time2D + toc(tic2);
 		%
@@ -422,14 +402,14 @@ for ii = 1:jszP
 		% Calculate volume
 		tempVol = area2 * thickness;
 		%
-		bbox2(:,5) = ii;
-		bbox2(:,6) = jj;
+		bIdx2(:,5) = ii;
+		bIdx2(:,6) = jj;
 		%
 		if tempVol > bestVol % Update best if larger volume
 			bestVol = tempVol;
-			bestBox = bbox2;
+			bestBox = bIdx2;
 		elseif tempVol == bestVol && size(bestBox,1) < stpo.maxN
-			bestBox = [bestBox;bbox2]; %#ok<AGROW>
+			bestBox = [bestBox;bIdx2]; %#ok<AGROW>
 			if size(bestBox,1) > stpo.maxN % Trim to maxN
 				bestBox = bestBox(1:stpo.maxN,:);
 			end
@@ -442,28 +422,28 @@ end
 %% Outputs %%
 %
 if wsvs>0
-	fprintf('%s:  Generating outputs...\n', mfnm);
+	fprintf('%s:  Generating outputs...\n', mfnm)
 end
 if wsvs<0
-	waitbar(1, wBar, 'Generating outputs...');
+	waitbar(1, wBar, 'Generating outputs...')
 end
 %
 volume = bestVol;
 %
 if volume
-	bbox = reshape(bestBox,[],2,3);
-	bbox = bbox(:,:,invPerm);
-	bbox = reshape(bbox,[],6);
-	bR1 = bbox(:,1);
-	bR2 = bbox(:,2);
-	bC1 = bbox(:,3);
-	bC2 = bbox(:,4);
-	bP1 = bbox(:,5);
-	bP2 = bbox(:,6);
-	bHt = bR2-bR1+1;
-	bWd = bC2-bC1+1;
-	bDp = bP2-bP1+1;
-	dims = [bHt,bWd,bDp];
+	bIdx = reshape(bestBox,[],2,3);
+	bIdx = bIdx(:,:,invPerm);
+	bIdx = reshape(bIdx,[],6);
+	bR1 = bIdx(:,1);
+	bR2 = bIdx(:,2);
+	bC1 = bIdx(:,3);
+	bC2 = bIdx(:,4);
+	bP1 = bIdx(:,5);
+	bP2 = bIdx(:,6);
+	bHt = bR2 - bR1 + 1;
+	bWd = bC2 - bC1 + 1;
+	bDp = bP2 - bP1 + 1;
+	bSize = [bHt,bWd,bDp];
 	%
 	if nargout>3
 		info.numBoxes = numel(bR1);
@@ -501,22 +481,22 @@ end
 function out = flb3CheckIndex(ord,anm,inp)
 assert(isnumeric(inp)&&isreal(inp)&&(isvector(inp)||isequal(inp,[])),...
 	sprintf('SC:findLargestBox3D:%s:notRealNumericVector',anm),...
-	'%s input <%s> must be a real numeric vector', ord, anm)
+	'%s input <%s> must be a real numeric vector',ord,anm)
 assert(all(isfinite(inp)),...
 	sprintf('SC:findLargestBox3D:%s:nonfiniteValues',anm),...
 	'%s input <%s> must not contain Inf/Nan values',ord,anm)
 assert(isinteger(inp) || all(fix(inp)==inp),...
 	sprintf('SC:findLargestBox3D:%s:fractionalValues',anm),...
-	'%s input <%s> must not contain fractional values', ord, anm)
+	'%s input <%s> must not contain fractional values',ord,anm)
 assert(all(inp>0),...
-	sprintf('SC:findLargestBox3D:%s:negativeValues',anm),...
-	'%s input <%s> must not contain zero/negative values', ord, anm)
+	sprintf('SC:findLargestBox3D:%s:nonpositiveValues',anm),...
+	'%s input <%s> must not contain zero/negative values',ord,anm)
 out = double(inp(:));
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%flb3CheckIndex
 function ss = flb3Geometry(bR1,bR2,bC1,bC2,bP1,bP2,bHt,bWd,bDp)
 % Return basic geometry information about the provided cuboid.
-ss = struct('indices',[bR1,bR2,bC1,bC2,bP1,bP2]); % 1x6
+ss = struct('indices',[bR1,bR2,bC1,bC2,bP1,bP2], 'size',[bHt,bWd,bDp]); % 1x6, 1x3
 ss.corners = [bR1-0.5,bR2+0.5, bC1-0.5,bC2+0.5, bP1-0.5,bP2+0.5]; % 1x6
 ss.center  = ss.corners*[1,0,0; 1,0,0; 0,1,0; 0,1,0; 0,0,1; 0,0,1]./2; % 1x3
 ss.height = bHt;

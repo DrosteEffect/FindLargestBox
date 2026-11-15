@@ -1,4 +1,4 @@
-function [bbox,dims,area,info] = findLargestBox2D_GUI(varargin)
+function [bIdx,bSize,area,info] = findLargestBox2D_GUI(varargin)
 % Interactive demonstration of findLargestBox2D rectangle finder.
 %
 % Interactive GUI for demonstrating findLargestBox2D largest rectangle
@@ -11,7 +11,7 @@ function [bbox,dims,area,info] = findLargestBox2D_GUI(varargin)
 %   findLargestBox2D_GUI(mask)
 %   findLargestBox2D_GUI(pxr,pxc)
 %   findLargestBox2D_GUI(...,<name-value options>)
-%   [bbox,dims,area,info] = findLargestBox2D_GUI(...)
+%   [bIdx,bSize,area,info] = findLargestBox2D_GUI(...)
 %
 %% Input Arguments %%
 %
@@ -73,7 +73,7 @@ fnhSetVals(egMat,stpo)
 %
 if nargout
 	waitfor(fgh)
-	[bbox,dims,area,info] = fnhGetVals(nargout);
+	[bIdx,bSize,area,info] = fnhGetVals(nargout);
 end
 %
 end
@@ -262,7 +262,7 @@ axh.Position = [0,0,1,1];
 axh.PositionConstraint = 'innerposition';
 axh.NextPlot = 'add';
 try %#ok<TRYNC>
-	axh.Tooltip = 'Click on the cells to toggle the values!';
+	axh.Tooltip = 'Click on the elements to toggle the values!';
 end
 %
 uip1.AutoResizeChildren = 'off';
@@ -354,7 +354,7 @@ txtBbox.Value = 'X';
 txtBbox.Editable = false;
 txtBbox.Layout.Row = 3;
 txtBbox.Layout.Column = [3,4];
-txtBbox.Tooltip = '1st output <bbox>: the rectangle corner indices';
+txtBbox.Tooltip = '1st output <bIdx>: the rectangle corner indices';
 %
 lblDims = uilabel(glBR);
 lblDims.Visible = 'on';
@@ -370,7 +370,7 @@ txtDims.Value = 'X';
 txtDims.Editable = false;
 txtDims.Layout.Row = 3;
 txtDims.Layout.Column = [1,2];
-txtDims.Tooltip = '2nd output <dims>: the rectangle sizes/dimensions';
+txtDims.Tooltip = '2nd output <bSize>: the rectangle sizes/dimensions';
 %
 lblArea = uilabel(glBR);
 lblArea.Visible = 'on';
@@ -600,7 +600,7 @@ svh = @flb2SetVals;
 		egMat(actIdx).rectangles = gobjects(0);
 		%
 		try
-			[bboxOut,dimsOut,areaOut,infoOut] = memFun(mask,stpo);
+			[bIdxOut,bSizeOut,areaOut,infoOut] = memFun(mask,stpo);
 		catch ME
 			uif.Pointer = fgp;
 			if startsWith(ME.identifier,'SC:findLargestBox2D:')
@@ -616,19 +616,19 @@ svh = @flb2SetVals;
 		end
 		%
 		% Update rectangle position:
-		if isempty(bboxOut)
+		if isempty(bIdxOut)
 			txtBbox.Value = '[]';
 			txtDims.Value = '[]';
 			txtArea.Value = 0;
-		else % bbox is Nx4: [r1,r2,c1,c2] per row
-			nmR = size(bboxOut,1);
+		else % bIdx is Nx4: [r1,r2,c1,c2] per row
+			nmR = size(bIdxOut,1);
 			reH = gobjects(1,nmR);
 			colors = flb2RectColors(nmR);
 			for kk = 1:nmR
-				r1 = bboxOut(kk,1);
-				r2 = bboxOut(kk,2);
-				c1 = bboxOut(kk,3);
-				c2 = bboxOut(kk,4);
+				r1 = bIdxOut(kk,1);
+				r2 = bIdxOut(kk,2);
+				c1 = bIdxOut(kk,3);
+				c2 = bIdxOut(kk,4);
 				reH(kk) = rectangle(axh,...
 					'Position',[c1-0.5, r1-0.5, c2-c1+1, r2-r1+1],...
 					'EdgeColor',colors(kk,:),...
@@ -637,8 +637,8 @@ svh = @flb2SetVals;
 			end
 			egMat(actIdx).rectangles = reH;
 			%
-			txtBbox.Value = compose('[%d,%d,%d,%d]',bboxOut);
-			txtDims.Value = compose('[%d,%d]',dimsOut);
+			txtBbox.Value = compose('[%d,%d,%d,%d]',bIdxOut);
+			txtDims.Value = compose('[%d,%d]',bSizeOut);
 			txtArea.Value = areaOut;
 		end
 		%
@@ -663,7 +663,7 @@ svh = @flb2SetVals;
 %
 	function colors = flb2RectColors(N)
 		% Generate N maximally-distinct colors using evenly-spaced OKLCh hues.
-		% Starting hue ~240deg (blue) to contrast with red/green cell background.
+		% Starting hue ~240deg (blue) to contrast with red/green background.
 		C = 0.13; % Conservative chroma, stays mostly in sRGB gamut.
 		hue = (4*pi/3) + linspace(0, 2*pi, N+1);
 		hue(end) = [];

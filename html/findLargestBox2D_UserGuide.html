@@ -9,7 +9,7 @@ To make changes, update the MATLAB code and republish this document.
 <title>FINDLARGESTBOX2D User Guide</title>
 <meta name="generator" content="MATLAB 25.2">
 <link rel="schema.DC" href="http://purl.org/dc/elements/1.1/">
-<meta name="DC.date" content="2026-11-10">
+<meta name="DC.date" content="2026-11-15">
 <meta name="DC.source" content="findLargestBox2D_UserGuide.m">
 <style type="text/css">
 html,body,div,span,applet,object,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,pre,a,abbr,acronym,address,big,cite,code,del,dfn,em,font,img,ins,kbd,q,s,samp,small,strike,strong,tt,var,b,u,i,center,dl,dt,dd,ol,ul,li,fieldset,form,label,legend,table,caption,tbody,tfoot,thead,tr,th,td{margin:0;padding:0;border:0;outline:0;font-size:100%;vertical-align:baseline;background:transparent}body{line-height:1}ol,ul{list-style:none}blockquote,q{quotes:none}blockquote:before,blockquote:after,q:before,q:after{content:'';content:none}:focus{outine:0}ins{text-decoration:none}del{text-decoration:line-through}table{border-collapse:collapse;border-spacing:0}
@@ -81,18 +81,19 @@ table td { padding:7px 5px; text-align:left; vertical-align:top; border:1px soli
 <!--introduction-->
 <p>The function <tt>findLargestBox2D</tt> finds the maximum-area axis-aligned rectangle(s) within a 2D boolean mask using a reasonably efficient <a href="https://en.wikipedia.org/wiki/Big_O_notation">O(rows*cols)</a> histogram-based algorithm.</p>
 <p>The function accepts the mask as a logical matrix, a numeric matrix, a sparse matrix, or as row- and column-index vectors. Optional name-value arguments allow the user to specify the maximum number of matches, as well as limits on the rectangle width(s), height(s) and area(s).</p>
+<p>For 3D masks see <tt>findLargestBox3D</tt>, and for any number of dimensions see <tt>findLargestBoxND</tt>.</p>
 <!--/introduction-->
 <h2>Contents</h2>
 <div>
 <ul>
 <li>
-<a href="#1">Basic Usage: 2D Matrix</a>
+<a href="#1">Basic Usage: One 2D Matrix</a>
 </li>
 <li>
-<a href="#2">Output 1: <tt>bbox</tt> -- Box Indices</a>
+<a href="#2">Output 1: <tt>bIdx</tt> -- Rectangle Indices</a>
 </li>
 <li>
-<a href="#3">Output 2: <tt>dims</tt> -- Rectangle Dimensions</a>
+<a href="#3">Output 2: <tt>bSize</tt> -- Rectangle Extents</a>
 </li>
 <li>
 <a href="#4">Output 3: <tt>area</tt> -- Rectangle Area</a>
@@ -141,18 +142,18 @@ table td { padding:7px 5px; text-align:left; vertical-align:top; border:1px soli
 </li>
 </ul>
 </div>
-<h2 id="1">Basic Usage: 2D Matrix</h2>
+<h2 id="1">Basic Usage: One 2D Matrix</h2>
 <p>
 <tt>findLargestBox2D</tt> accepts a 2D logical or numeric matrix where TRUE/non-zero indicates usable pixels and FALSE/zero indicates blocked pixels. It returns the corner indices of the largest rectangles consisting entirely of usable pixels.</p>
 <pre class="codeinput">mask = false(9,9);
 mask(2:3, 2:5) = true; <span class="comment">% 2x4 = 8</span>
-bbox = findLargestBox2D(mask)
+bIdx = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      2     3     2     5
 </pre>
-<h2 id="2">Output 1: <tt>bbox</tt> -- Box Indices</h2>
-<p>The first output <tt>bbox</tt> is an <b>Nx4</b> matrix with one row per rectangle found. Its columns are <tt>[r1, r2, c1, c2]</tt>, where:</p>
+<h2 id="2">Output 1: <tt>bIdx</tt> -- Rectangle Indices</h2>
+<p>The first output <tt>bIdx</tt> is an <b>Nx4</b> matrix with one row for each rectangle found. Its columns are <tt>[r1, r2, c1, c2]</tt>, where:</p>
 <div>
 <ul>
 <li>
@@ -163,31 +164,31 @@ bbox = findLargestBox2D(mask)
 </div>
 <p>The rectangle spans pixels <tt>(r1,c1)</tt> to <tt>(r2,c2)</tt> inclusive.</p>
 <pre class="codeinput">mask(3:6, 5:6) = true; <span class="comment">% 4x2 = 8</span>
-bbox = findLargestBox2D(mask)
+bIdx = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      2     3     2     5
      3     6     5     6
 </pre>
-<h2 id="3">Output 2: <tt>dims</tt> -- Rectangle Dimensions</h2>
-<p>The second output <tt>dims</tt> is an <b>Nx2</b> matrix with columns <tt>[height,width]</tt> giving the pixel dimensions of each rectangle found:</p>
-<pre class="codeinput">[bbox,dims] = findLargestBox2D(mask)
+<h2 id="3">Output 2: <tt>bSize</tt> -- Rectangle Extents</h2>
+<p>The second output <tt>bSize</tt> is an <b>Nx2</b> matrix with columns <tt>[height,width]</tt> giving the pixel extents of each rectangle found:</p>
+<pre class="codeinput">[bIdx,bSize] = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      2     3     2     5
      3     6     5     6
-dims =
+bSize =
      2     4
      4     2
 </pre>
 <h2 id="4">Output 3: <tt>area</tt> -- Rectangle Area</h2>
-<p>The third output <tt>area</tt> is a scalar equal to <tt>height * width</tt> of all of the largest rectangle(s):</p>
-<pre class="codeinput">[bbox,dims,area] = findLargestBox2D(mask)
+<p>The third output <tt>area</tt> is a scalar equal to <tt>height*width</tt>, which is the same value for all of the returned rectangle(s):</p>
+<pre class="codeinput">[bIdx,bSize,area] = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      2     3     2     5
      3     6     5     6
-dims =
+bSize =
      2     4
      4     2
 area =
@@ -209,27 +210,7 @@ area =
 <tt>.timeTotal</tt> -- total execution time in seconds.</li>
 </ul>
 </div>
-<p>When at least one rectangle is found, <tt>info</tt> contains the nested structure array <tt>.box</tt> with size <b>Nx1</b>, which has the following fields:</p>
-<div>
-<ul>
-<li>
-<tt>.box(k).indices</tt> -- <tt>[r1,r2,c1,c2]</tt> (same as one row of <tt>bbox</tt>).</li>
-<li>
-<tt>.box(k).corners</tt> -- fractional pixel-edge coordinates <tt>[r1-0.5,r2+0.5,c1-0.5,c2+0.5]</tt>.</li>
-<li>
-<tt>.box(k).diagonal</tt> -- the diagonal length (may be fractional).</li>
-<li>
-<tt>.box(k).center</tt> -- where the diagonals meet (may be fractional).</li>
-<li>
-<tt>.box(k).height</tt> -- the height in pixels.</li>
-<li>
-<tt>.box(k).width</tt> -- the width in pixels.</li>
-<li>
-<tt>.box(k).area</tt> -- the area in pixels.</li>
-<li>
-<tt>.box(k).perimeter</tt> -- the perimeter length in pixels.</li>
-</ul>
-</div>
+<p>When at least one rectangle is found, <tt>info</tt> contains the nested structure array <tt>.box</tt> with size <b>Nx1</b>, where each scalar struct gives box-specific geometric information:</p>
 <pre class="codeinput">[~,~,~,info] = findLargestBox2D(mask)
 info.box(1)
 </pre>
@@ -241,11 +222,12 @@ info.box(1)
          numBoxes: 2
       inputFormat: 'matrix'
               box: [2&times;1 struct]
-        timeTotal: 0.0025392
+        timeTotal: 0.0025861
 ans = 
   struct with fields:
 
       indices: [2 3 2 5]
+         size: [2 4]
       corners: [1.5 3.5 1.5 5.5]
        center: [2.5 3.5]
        height: 2
@@ -265,11 +247,11 @@ ans =
 <p>For very large but sparsely populated grids, pass a sparse matrix. Any non-zero element is treated as usable; zero elements are blocked. The function processes one row at a time, so it never materialises the full dense matrix -- this can give significant memory savings:</p>
 <pre class="codeinput">mask = sparse(10000, 10000);
 mask(1000:1010, 2000:2050) = 1; <span class="comment">% 11x51 = 561</span>
-[bbox,dims,area] = findLargestBox2D(mask)
+[bIdx,bSize,area] = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
         1000        1010        2000        2050
-dims =
+bSize =
     11    51
 area =
    561
@@ -277,27 +259,27 @@ area =
 <h2 id="8">Inputs 1 &amp; 2: Index Vectors</h2>
 <p>Instead of a full matrix, you can supply two vectors of row and column indices of the usable pixels. This is convenient when working with the output of <tt>find</tt> and avoids constructing a large dense matrix. All output arguments are identical to the matrix-input form:</p>
 <pre class="codeinput">[pixR, pixC] = find(mask);
-[bbox,dims,area] = findLargestBox2D(pixR, pixC)
+[bIdx,bSize,area] = findLargestBox2D(pixR, pixC)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
         1000        1010        2000        2050
-dims =
+bSize =
     11    51
 area =
    561
 </pre>
 <h2 id="9">Multiple Rectangles of Equal Largest Area</h2>
-<p>When multiple rectangles have the same largest area then by default all <b>N</b> of them are returned. These rectangles may <b>overlap</b>! Output <tt>bbox</tt> will then have size <b>Nx4</b> (one row per rectangle), and <tt>info.box</tt> will be an <b>Nx1</b> struct array (one element per rectangle).</p>
+<p>When multiple rectangles have the same largest area then by default all <b>N</b> of them are returned. These rectangles may <b>overlap</b>! Output <tt>bIdx</tt> will then have size <b>Nx4</b> (one row per rectangle), and <tt>info.box</tt> will be an <b>Nx1</b> struct array (one element per rectangle).</p>
 <p>Here the mask contains two rectangles both with area=20:</p>
 <pre class="codeinput">mask = false(10, 20);
 mask(2:5, 2:6) = true; <span class="comment">% 4x5 = 20</span>
 mask(3:7, 15:18) = true; <span class="comment">% 5x4 = 20</span>
-[bbox,dims,area,info] = findLargestBox2D(mask)
+[bIdx,bSize,area,info] = findLargestBox2D(mask)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      2     5     2     6
      3     7    15    18
-dims =
+bSize =
      4     5
      5     4
 area =
@@ -310,7 +292,7 @@ info =
          numBoxes: 2
       inputFormat: 'matrix'
               box: [2&times;1 struct]
-        timeTotal: 0.0019851
+        timeTotal: 0.0008204
 </pre>
 <h2 id="10">Option <tt>maxN</tt> -- Limit Number of Results</h2>
 <p>Use the <tt>'maxN'</tt> option to limit the number of rectangles returned. This is useful when you only need the first occurrence, or when memory usage from many duplicates is a concern.</p>
@@ -403,12 +385,12 @@ findLargestBox2D(mask, opts)
      6     9    10    12
 </pre>
 <h2 id="16">No Usable Pixels or No Valid Rectangle</h2>
-<p>If the mask contains no usable pixels, or if no rectangle satisfies the active constraints, the function returns empty arrays for <tt>bbox</tt> and <tt>dims</tt>, zero for <tt>area</tt>, and an <tt>info</tt> struct without <tt>info.box</tt> field:</p>
-<pre class="codeinput">[bbox,dims,area,info] = findLargestBox2D(mask, <span class="string">'minArea'</span>,99)
+<p>If the mask contains no usable pixels, or if no rectangle satisfies the active constraints, the function returns empty arrays for <tt>bIdx</tt> and <tt>bSize</tt>, zero for <tt>area</tt>, and an <tt>info</tt> struct without <tt>info.box</tt> field:</p>
+<pre class="codeinput">[bIdx,bSize,area,info] = findLargestBox2D(mask, <span class="string">'minArea'</span>,99)
 </pre>
-<pre class="codeoutput">bbox =
+<pre class="codeoutput">bIdx =
      []
-dims =
+bSize =
      []
 area =
      0
@@ -419,7 +401,7 @@ info =
     rowsProcessed: 12
          numBoxes: 0
       inputFormat: 'matrix'
-        timeTotal: 0.0002955
+        timeTotal: 0.000441
 </pre>
 <h2 id="17">Performance Comparison Across Input Formats</h2>
 <p>The three input formats (logical/numeric matrix, index vectors, sparse matrix) can differ substantially in memory use and runtime depending on mask size and density. There is no universally fastest format; the examples below time all three on a 9999x9999 grid with a small usable region so that you can observe the tradeoffs on your own hardware.</p>
@@ -436,12 +418,12 @@ pixC = [cg(:); 8888];
 <span class="comment">% Sparse matrix</span>
 maskS = sparse(pixR, pixC, 1, N, N);
 <span class="comment">% Find rectangles:</span>
-[bboxL, dimsL, areaL, infoL] = findLargestBox2D(maskL);
-[bboxI, dimsI, areaI, infoI] = findLargestBox2D(pixR, pixC);
-[bboxS, dimsS, areaS, infoS] = findLargestBox2D(maskS);
+[bIdxL, bSizeL, areaL, infoL] = findLargestBox2D(maskL);
+[bIdxI, bSizeI, areaI, infoI] = findLargestBox2D(pixR, pixC);
+[bIdxS, bSizeS, areaS, infoS] = findLargestBox2D(maskS);
 
-isequal(bboxL,bboxI,bboxS)
-isequal(dimsL,dimsI,dimsS)
+isequal(bIdxL,bIdxI,bIdxS)
+isequal(bSizeL,bSizeI,bSizeS)
 isequal(areaL,areaI,areaS)
 
 fprintf(<span class="string">'%8.4f s  logical matrix\n'</span>,  infoL.timeTotal)
@@ -458,9 +440,9 @@ ans =
 ans =
   logical
    1
-  1.1891 s  logical matrix
-  0.5267 s  index vectors
-  0.4115 s  sparse matrix
+  2.3709 s  logical matrix
+  0.5603 s  index vectors
+  0.4443 s  sparse matrix
 </pre>
 <h2 id="18">Interactive GUI (R2020b or later)</h2>
 <p>Try the interactive GUI: select from some interesting example matrices, toggle values by clicking on the image, and see the rectangles!</p>
@@ -487,7 +469,10 @@ ans =
 % arguments allow the user to specify the maximum number of matches, as
 % well as limits on the rectangle width(s), height(s) and area(s).
 %
-%% Basic Usage: 2D Matrix
+% For 3D masks see |findLargestBox3D|, and for any number of dimensions
+% see |findLargestBoxND|.
+%
+%% Basic Usage: One 2D Matrix
 %
 % |findLargestBox2D| accepts a 2D logical or numeric matrix where
 % TRUE/non-zero indicates usable pixels and FALSE/zero indicates
@@ -495,28 +480,28 @@ ans =
 % consisting entirely of usable pixels.
 mask = false(9,9);
 mask(2:3, 2:5) = true; % 2x4 = 8
-bbox = findLargestBox2D(mask)
-%% Output 1: |bbox| REPLACE_WITH_DASH_DASH Box Indices
+bIdx = findLargestBox2D(mask)
+%% Output 1: |bIdx| REPLACE_WITH_DASH_DASH Rectangle Indices
 %
-% The first output |bbox| is an *Nx4* matrix with one row per rectangle
-% found. Its columns are |[r1, r2, c1, c2]|, where:
+% The first output |bIdx| is an *Nx4* matrix with one row for each
+% rectangle found. Its columns are |[r1, r2, c1, c2]|, where:
 %
 % * |r1|, |r2| REPLACE_WITH_DASH_DASH the first and last *row* indices of the rectangle.
 % * |c1|, |c2| REPLACE_WITH_DASH_DASH the first and last *column* indices of the rectangle.
 %
 % The rectangle spans pixels |(r1,c1)| to |(r2,c2)| inclusive.
 mask(3:6, 5:6) = true; % 4x2 = 8
-bbox = findLargestBox2D(mask)
-%% Output 2: |dims| REPLACE_WITH_DASH_DASH Rectangle Dimensions
+bIdx = findLargestBox2D(mask)
+%% Output 2: |bSize| REPLACE_WITH_DASH_DASH Rectangle Extents
 %
-% The second output |dims| is an *Nx2* matrix with columns |[height,width]|
-% giving the pixel dimensions of each rectangle found:
-[bbox,dims] = findLargestBox2D(mask)
+% The second output |bSize| is an *Nx2* matrix with columns |[height,width]|
+% giving the pixel extents of each rectangle found:
+[bIdx,bSize] = findLargestBox2D(mask)
 %% Output 3: |area| REPLACE_WITH_DASH_DASH Rectangle Area
 %
-% The third output |area| is a scalar equal to |height * width| of all
-% of the largest rectangle(s):
-[bbox,dims,area] = findLargestBox2D(mask)
+% The third output |area| is a scalar equal to |height*width|,
+% which is the same value for all of the returned rectangle(s):
+[bIdx,bSize,area] = findLargestBox2D(mask)
 %% Output 4: |info| REPLACE_WITH_DASH_DASH Information Structure
 %
 % The fourth output |info| is a structure that captures geometry and
@@ -528,19 +513,9 @@ bbox = findLargestBox2D(mask)
 % * |.rowsProcessed|  REPLACE_WITH_DASH_DASH number of mask rows visited.
 % * |.timeTotal|      REPLACE_WITH_DASH_DASH total execution time in seconds.
 %
-% When at least one rectangle is found, |info| contains the nested
-% structure array |.box| with size *Nx1*, which has the following fields:
-%
-% * |.box(k).indices|   REPLACE_WITH_DASH_DASH |[r1,r2,c1,c2]| (same as one row of |bbox|).
-% * |.box(k).corners|   REPLACE_WITH_DASH_DASH fractional pixel-edge coordinates
-%                              |[r1-0.5,r2+0.5,c1-0.5,c2+0.5]|.
-% * |.box(k).diagonal|  REPLACE_WITH_DASH_DASH the diagonal length (may be fractional).
-% * |.box(k).center|    REPLACE_WITH_DASH_DASH where the diagonals meet (may be fractional).
-% * |.box(k).height|    REPLACE_WITH_DASH_DASH the height in pixels.
-% * |.box(k).width|     REPLACE_WITH_DASH_DASH the width in pixels.
-% * |.box(k).area|      REPLACE_WITH_DASH_DASH the area in pixels.
-% * |.box(k).perimeter| REPLACE_WITH_DASH_DASH the perimeter length in pixels.
-%
+% When at least one rectangle is found, |info| contains the
+% nested structure array |.box| with size *Nx1*,
+% where each scalar struct gives box-specific geometric information:
 [~,~,~,info] = findLargestBox2D(mask)
 info.box(1)
 %% Output 5: |uniA| REPLACE_WITH_DASH_DASH Union of Rectangle Areas
@@ -556,7 +531,7 @@ info.box(1)
 % full dense matrix REPLACE_WITH_DASH_DASH this can give significant memory savings:
 mask = sparse(10000, 10000);
 mask(1000:1010, 2000:2050) = 1; % 11x51 = 561
-[bbox,dims,area] = findLargestBox2D(mask)
+[bIdx,bSize,area] = findLargestBox2D(mask)
 %% Inputs 1 & 2: Index Vectors
 %
 % Instead of a full matrix, you can supply two vectors of row and column
@@ -564,19 +539,19 @@ mask(1000:1010, 2000:2050) = 1; % 11x51 = 561
 % output of |find| and avoids constructing a large dense matrix.
 % All output arguments are identical to the matrix-input form:
 [pixR, pixC] = find(mask);
-[bbox,dims,area] = findLargestBox2D(pixR, pixC)
+[bIdx,bSize,area] = findLargestBox2D(pixR, pixC)
 %% Multiple Rectangles of Equal Largest Area
 %
 % When multiple rectangles have the same largest area then by default
 % all *N* of them are returned. These rectangles may *overlap*!
-% Output |bbox| will then have size *Nx4* (one row per rectangle), and
+% Output |bIdx| will then have size *Nx4* (one row per rectangle), and
 % |info.box| will be an *Nx1* struct array (one element per rectangle).
 %
 % Here the mask contains two rectangles both with area=20:
 mask = false(10, 20);
 mask(2:5, 2:6) = true; % 4x5 = 20
 mask(3:7, 15:18) = true; % 5x4 = 20
-[bbox,dims,area,info] = findLargestBox2D(mask)
+[bIdx,bSize,area,info] = findLargestBox2D(mask)
 %% Option |maxN| REPLACE_WITH_DASH_DASH Limit Number of Results
 %
 % Use the |'maxN'| option to limit the number of rectangles returned.
@@ -629,9 +604,9 @@ findLargestBox2D(mask, opts)
 %% No Usable Pixels or No Valid Rectangle
 %
 % If the mask contains no usable pixels, or if no rectangle satisfies the
-% active constraints, the function returns empty arrays for |bbox| and
-% |dims|, zero for |area|, and an |info| struct without |info.box| field:
-[bbox,dims,area,info] = findLargestBox2D(mask, 'minArea',99)
+% active constraints, the function returns empty arrays for |bIdx| and
+% |bSize|, zero for |area|, and an |info| struct without |info.box| field:
+[bIdx,bSize,area,info] = findLargestBox2D(mask, 'minArea',99)
 %% Performance Comparison Across Input Formats
 %
 % The three input formats (logical/numeric matrix, index vectors, sparse
@@ -653,12 +628,12 @@ pixC = [cg(:); 8888];
 % Sparse matrix
 maskS = sparse(pixR, pixC, 1, N, N);
 % Find rectangles:
-[bboxL, dimsL, areaL, infoL] = findLargestBox2D(maskL);
-[bboxI, dimsI, areaI, infoI] = findLargestBox2D(pixR, pixC);
-[bboxS, dimsS, areaS, infoS] = findLargestBox2D(maskS);
+[bIdxL, bSizeL, areaL, infoL] = findLargestBox2D(maskL);
+[bIdxI, bSizeI, areaI, infoI] = findLargestBox2D(pixR, pixC);
+[bIdxS, bSizeS, areaS, infoS] = findLargestBox2D(maskS);
 
-isequal(bboxL,bboxI,bboxS)
-isequal(dimsL,dimsI,dimsS)
+isequal(bIdxL,bIdxI,bIdxS)
+isequal(bSizeL,bSizeI,bSizeS)
 isequal(areaL,areaI,areaS)
 
 fprintf('%8.4f s  logical matrix\n',  infoL.timeTotal)

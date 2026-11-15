@@ -1,0 +1,572 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+<META http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!--
+This HTML was auto-generated from MATLAB code.
+To make changes, update the MATLAB code and republish this document.
+      -->
+<title>FINDLARGESTBOXND User Guide</title>
+<meta name="generator" content="MATLAB 25.2">
+<link rel="schema.DC" href="http://purl.org/dc/elements/1.1/">
+<meta name="DC.date" content="2026-11-15">
+<meta name="DC.source" content="findLargestBoxND_UserGuide.m">
+<style type="text/css">
+html,body,div,span,applet,object,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,pre,a,abbr,acronym,address,big,cite,code,del,dfn,em,font,img,ins,kbd,q,s,samp,small,strike,strong,tt,var,b,u,i,center,dl,dt,dd,ol,ul,li,fieldset,form,label,legend,table,caption,tbody,tfoot,thead,tr,th,td{margin:0;padding:0;border:0;outline:0;font-size:100%;vertical-align:baseline;background:transparent}body{line-height:1}ol,ul{list-style:none}blockquote,q{quotes:none}blockquote:before,blockquote:after,q:before,q:after{content:'';content:none}:focus{outine:0}ins{text-decoration:none}del{text-decoration:line-through}table{border-collapse:collapse;border-spacing:0}
+
+html { min-height:100%; margin-bottom:1px; }
+html body { height:100%; margin:0px; font-family:Arial, Helvetica, sans-serif; font-size:10px; color:#000; line-height:140%; background:#fff none; overflow-y:scroll; }
+html body td { vertical-align:top; text-align:left; }
+
+h1 { padding:0px; margin:0px 0px 25px; font-family:Arial, Helvetica, sans-serif; font-size:1.5em; color:#d55000; line-height:100%; font-weight:normal; }
+h2 { padding:0px; margin:0px 0px 8px; font-family:Arial, Helvetica, sans-serif; font-size:1.2em; color:#000; font-weight:bold; line-height:140%; border-bottom:1px solid #d6d4d4; display:block; }
+h3 { padding:0px; margin:0px 0px 5px; font-family:Arial, Helvetica, sans-serif; font-size:1.1em; color:#000; font-weight:bold; line-height:140%; }
+
+a { color:#005fce; text-decoration:none; }
+a:hover { color:#005fce; text-decoration:underline; }
+a:visited { color:#004aa0; text-decoration:none; }
+
+p { padding:0px; margin:0px 0px 20px; }
+img { padding:0px; margin:0px 0px 20px; border:none; }
+p img, pre img, tt img, li img, h1 img, h2 img { margin-bottom:0px; }
+
+ul { padding:0px; margin:0px 0px 20px 23px; list-style:square; }
+ul li { padding:0px; margin:0px 0px 7px 0px; }
+ul li ul { padding:5px 0px 0px; margin:0px 0px 7px 23px; }
+ul li ol li { list-style:decimal; }
+ol { padding:0px; margin:0px 0px 20px 0px; list-style:decimal; }
+ol li { padding:0px; margin:0px 0px 7px 23px; list-style-type:decimal; }
+ol li ol { padding:5px 0px 0px; margin:0px 0px 7px 0px; }
+ol li ol li { list-style-type:lower-alpha; }
+ol li ul { padding-top:7px; }
+ol li ul li { list-style:square; }
+
+.content { font-size:1.2em; line-height:140%; padding: 20px; }
+
+pre, code { font-size:12px; }
+tt { font-size: 1.2em; }
+pre { margin:0px 0px 20px; }
+pre.codeinput { padding:10px; border:1px solid #d3d3d3; background:#f7f7f7; }
+pre.codeoutput { padding:10px 11px; margin:0px 0px 20px; color:#4c4c4c; }
+pre.error { color:red; }
+
+@media print { pre.codeinput, pre.codeoutput { word-wrap:break-word; width:100%; } }
+
+span.keyword { color:#0000FF }
+span.comment { color:#228B22 }
+span.string { color:#A020F0 }
+span.untermstring { color:#B20000 }
+span.syscmd { color:#B28C00 }
+span.typesection { color:#A0522D }
+
+.footer { width:auto; padding:10px 0px; margin:25px 0px 0px; border-top:1px dotted #878787; font-size:0.8em; line-height:140%; font-style:italic; color:#878787; text-align:left; float:none; }
+.footer p { margin:0px; }
+.footer a { color:#878787; }
+.footer a:hover { color:#878787; text-decoration:underline; }
+.footer a:visited { color:#878787; }
+
+table th { padding:7px 5px; text-align:left; vertical-align:middle; border: 1px solid #d6d4d4; font-weight:bold; }
+table td { padding:7px 5px; text-align:left; vertical-align:top; border:1px solid #d6d4d4; }
+
+
+
+
+
+  </style>
+</head>
+<body>
+<div class="content">
+<h1>
+<tt>FINDLARGESTBOXND</tt> User Guide</h1>
+<!--introduction-->
+<p>The function <tt>findLargestBoxND</tt> finds the maximum-hypervolume axis-aligned box(es) consisting entirely of usable elements in an N-D boolean mask. TRUE/non-zero values are usable and FALSE/zero values are blocked.</p>
+<p>The mask can be provided either as a logical/numeric array with two or more dimensions, or as one vector of element indices for each dimension. Optional name-value arguments allow the user to specify the maximum number of matches, as well as limits on the box size(s) and hypervolume(s).</p>
+<p>Coordinates and size-vector elements are always returned in the order in which the dimensions were supplied. The function is exact and does not use approximations.</p>
+<p>For 2D and 3D masks see also <tt>findLargestBox2D</tt> and <tt>findLargestBox3D</tt> respectively, which are specialised for those use-cases.</p>
+<!--/introduction-->
+<h2>Contents</h2>
+<div>
+<ul>
+<li>
+<a href="#1">Basic Usage: One ND Array</a>
+</li>
+<li>
+<a href="#2">Output 1: <tt>bIdx</tt> -- Box Indices</a>
+</li>
+<li>
+<a href="#3">Output 2: <tt>bSize</tt> -- Box Extents</a>
+</li>
+<li>
+<a href="#4">Output 3: <tt>hyperVol</tt> -- Number of Elements</a>
+</li>
+<li>
+<a href="#5">Output 4: <tt>info</tt> -- Information Structure</a>
+</li>
+<li>
+<a href="#6">Output 5: <tt>uniHV</tt> -- Union of Hypervolumes</a>
+</li>
+<li>
+<a href="#7">Inputs 1 to D: Index Vectors</a>
+</li>
+<li>
+<a href="#8">Multiple Boxes of Equal Largest Hypervolume</a>
+</li>
+<li>
+<a href="#9">Option <tt>maxN</tt> -- Limit Number of Results</a>
+</li>
+<li>
+<a href="#10">Options <tt>minSize</tt> and <tt>maxSize</tt> -- Size Constraints</a>
+</li>
+<li>
+<a href="#11">Short Constraint Vectors</a>
+</li>
+<li>
+<a href="#12">Options <tt>minHV</tt> and <tt>maxHV</tt> -- Hypervolume Constraints</a>
+</li>
+<li>
+<a href="#13">Option <tt>display</tt> -- Show Function Progress</a>
+</li>
+<li>
+<a href="#14">Options as a Struct</a>
+</li>
+<li>
+<a href="#15">No Usable Elements or No Valid Hyperrectangle</a>
+</li>
+<li>
+<a href="#16">Trailing Singleton Dimensions</a>
+</li>
+</ul>
+</div>
+<h2 id="1">Basic Usage: One ND Array</h2>
+<p>Each row of <tt>bIdx</tt> represents one box, and gives that box's first and last indices in each dimension (compare with the mask indices):</p>
+<pre class="codeinput">mask = false(6,7,5);
+mask(2:5,2:6,2:4) = true; <span class="comment">% 4x5x3 = 60</span>
+bIdx = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">bIdx =
+     2     5     2     6     2     4
+</pre>
+<h2 id="2">Output 1: <tt>bIdx</tt> -- Box Indices</h2>
+<p>The first output <tt>bIdx</tt> is an <b>Nx(Dx2)</b> matrix with one row for each hyperrectangle found. Its columns are <tt>[r1, r2, c1, c2, etc.]</tt>, where:</p>
+<div>
+<ul>
+<li>
+<tt>r1</tt>, <tt>r2</tt> -- the first and last <b>row</b> indices of the hyperrectangle.</li>
+<li>
+<tt>c1</tt>, <tt>c2</tt> -- the first and last <b>column</b> indices of the hyperrectangle.</li>
+<li>etc. for all higher dimensions.</li>
+</ul>
+</div>
+<p>Every index interval is inclusive of those indices.</p>
+<pre class="codeinput">mask = false(6,7,5,4);
+mask(2:5,2:6,2:4,1:3) = true; <span class="comment">% 4x5x3x3 = 180</span>
+bIdx = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">bIdx =
+     2     5     2     6     2     4     1     3
+</pre>
+<h2 id="3">Output 2: <tt>bSize</tt> -- Box Extents</h2>
+<p>The second output <tt>bSize</tt> is an <b>NxD</b> matrix with columns <tt>[height,width,etc.]</tt> giving the extents of each hyperrectangle found:</p>
+<pre class="codeinput">[bIdx,bSize] = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">bIdx =
+     2     5     2     6     2     4     1     3
+bSize =
+     4     5     3     3
+</pre>
+<h2 id="4">Output 3: <tt>hyperVol</tt> -- Number of Elements</h2>
+<p>The third output <tt>hyperVol</tt> is a scalar equal to <tt>height*width*...etc.</tt> (in other words the product of <tt>bSize</tt>, the hypervolume), which is the same value for all of the returned hyperrectangle(s):</p>
+<pre class="codeinput">[bIdx,bSize,hVol] = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">bIdx =
+     2     5     2     6     2     4     1     3
+bSize =
+     4     5     3     3
+hVol =
+   180
+</pre>
+<h2 id="5">Output 4: <tt>info</tt> -- Information Structure</h2>
+<p>The fourth output <tt>info</tt> is a structure that captures geometry and execution metadata. It contains the following fields:</p>
+<div>
+<ul>
+<li>
+<tt>.options</tt> -- the resolved option values used.</li>
+<li>
+<tt>.numBoxes</tt> -- the number of boxes returned.</li>
+<li>
+<tt>.inputFormat</tt> -- 'array' or 'indices'.</li>
+<li>
+<tt>.numDimensions</tt> -- the number of dimensions.</li>
+<li>
+<tt>.rangesProcessed</tt> -- number of coordinate ranges processed.</li>
+<li>
+<tt>.timeTotal</tt> -- total execution time in seconds.</li>
+</ul>
+</div>
+<p>When at least one hyperrectangle is found, <tt>info</tt> contains the nested structure array <tt>.box</tt> with size <b>Nx1</b>, where each scalar struct gives box-specific geometric information:</p>
+<pre class="codeinput">[~,~,~,info] = findLargestBoxND(mask)
+info.box(1)
+</pre>
+<pre class="codeoutput">info = 
+  struct with fields:
+
+            options: [1&times;1 struct]
+    rangesProcessed: 42
+           numBoxes: 1
+        inputFormat: 'array'
+      numDimensions: 4
+                box: [1&times;1 struct]
+          timeTotal: 0.019523
+ans = 
+  struct with fields:
+
+      indices: [2 5 2 6 2 4 1 3]
+         size: [4 5 3 3]
+      corners: [1.5 5.5 1.5 6.5 1.5 4.5 0.5 3.5]
+       center: [3.5 4 3 2]
+     hyperVol: 180
+    hyperSurf: 402
+     diagonal: 7.6811
+</pre>
+<h2 id="6">Output 5: <tt>uniHV</tt> -- Union of Hypervolumes</h2>
+<p>The fifth output is the number of distinct elements covered by all returned boxes, i.e. the total hypervolume taking overlaps into account. Calculating the union is memory intensive (it generates a full array).</p>
+<pre class="codeinput">[~,~,~,~,uniHV] = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">uniHV =
+   180
+</pre>
+<h2 id="7">Inputs 1 to D: Index Vectors</h2>
+<p>Instead of a full logical array, supply one vector of usable-element indices for each dimension (at least two vectors must be provided). The k-th elements of all vectors together identify one usable element. The vectors may be rows or columns, need not be sorted, and duplicated elements do not change the result.</p>
+<p>The index form is useful with sparse data, i.e. the usable elements occupy only a small part of a potentially large coordinate range. The function stays coordinate-based during the recursion, and only builds a small 2D slab at the very end of each branch.</p>
+<p>Convert a full mask to index vectors using <tt>find</tt> and <tt>ind2sub</tt>. All outputs are identical to the array-input form:</p>
+<pre class="codeinput">mask = false(5,6,4,3);
+mask(2:4,2:5,1:3,2:3) = true; <span class="comment">% 3x4x3x2 = 72</span>
+[x1,x2,x3,x4] = ind2sub(size(mask),find(mask));
+[bIdx,bSize,hVol] = findLargestBoxND(x1,x2,x3,x4)
+</pre>
+<pre class="codeoutput">bIdx =
+     2     4     2     5     1     3     2     3
+bSize =
+     3     4     3     2
+hVol =
+    72
+</pre>
+<h2 id="8">Multiple Boxes of Equal Largest Hypervolume</h2>
+<p>When multiple boxes share the largest hypervolume then by default all of them are returned. These boxes may <b>overlap</b>! Output <tt>bIdx</tt> then has one row per box. Here the mask contains two boxes both with hypervolume=12:</p>
+<pre class="codeinput">mask = false(3,10);
+mask(:,1:4) = true;
+mask(:,7:10) = true;
+[bIdx,bSize,hVol] = findLargestBoxND(mask)
+</pre>
+<pre class="codeoutput">bIdx =
+     1     3     1     4
+     1     3     7    10
+bSize =
+     3     4
+     3     4
+hVol =
+    12
+</pre>
+<h2 id="9">Option <tt>maxN</tt> -- Limit Number of Results</h2>
+<p>Use the <tt>'maxN'</tt> option to limit the number of boxes returned. This is useful when you only need a certain number of results, or when memory usage from many equal boxes is a concern:</p>
+<pre class="codeinput">findLargestBoxND(mask, <span class="string">'maxN'</span>,Inf) <span class="comment">% default all</span>
+findLargestBoxND(mask, <span class="string">'maxN'</span>,1)   <span class="comment">% one box only</span>
+</pre>
+<pre class="codeoutput">ans =
+     1     3     1     4
+     1     3     7    10
+ans =
+     1     3     1     4
+</pre>
+<h2 id="10">Options <tt>minSize</tt> and <tt>maxSize</tt> -- Size Constraints</h2>
+<p>
+<tt>'minSize'</tt> and <tt>'maxSize'</tt> set inclusive limits on the extents of the returned boxes. Each may be a scalar, which applies to every dimension, or a vector with one element for each dimension.</p>
+<p>Here the limits are from 2 to 4 elements along dimension 1, from 3 to 5 along dimension 2, and from 1 to 2 along dimension 3:</p>
+<pre class="codeinput">mask = true(5,6,4);
+[bIdx,bSize,hVol] = findLargestBoxND(mask, <span class="string">'minSize'</span>,[2,3,1], <span class="string">'maxSize'</span>,[4,5,2])
+</pre>
+<pre class="codeoutput">bIdx =
+     1     4     1     5     1     2
+     1     4     2     6     1     2
+     2     5     1     5     1     2
+     2     5     2     6     1     2
+     1     4     1     5     2     3
+     1     4     2     6     2     3
+     2     5     1     5     2     3
+     2     5     2     6     2     3
+     1     4     1     5     3     4
+     1     4     2     6     3     4
+     2     5     1     5     3     4
+     2     5     2     6     3     4
+bSize =
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+     4     5     2
+hVol =
+    40
+</pre>
+<h2 id="11">Short Constraint Vectors</h2>
+<p>Vectors that are shorter than the number of dimensions constrain the specified dimensions only. The remaining dimensions are unconstrained (their minimum is 1 and their maximum is Inf). Thus <tt>maxSize=[Inf,3]</tt> places no limit on dimensions 1 and 3, and limits the box extent along dimension 2 to three elements.</p>
+<pre class="codeinput">[bIdx,bSize,hVol] = findLargestBoxND(mask, <span class="string">'maxSize'</span>,[Inf,3])
+</pre>
+<pre class="codeoutput">bIdx =
+     1     5     1     3     1     4
+     1     5     2     4     1     4
+     1     5     3     5     1     4
+     1     5     4     6     1     4
+bSize =
+     5     3     4
+     5     3     4
+     5     3     4
+     5     3     4
+hVol =
+    60
+</pre>
+<h2 id="12">Options <tt>minHV</tt> and <tt>maxHV</tt> -- Hypervolume Constraints</h2>
+<p>
+<tt>'minHV'</tt> and <tt>'maxHV'</tt> set inclusive limits on the hypervolume (number of elements) of the returned boxes:</p>
+<pre class="codeinput">[bIdx,bSize,hVol] = findLargestBoxND(mask, <span class="string">'minHV'</span>,20, <span class="string">'maxHV'</span>,30, <span class="string">'maxN'</span>,1)
+</pre>
+<pre class="codeoutput">bIdx =
+     1     5     1     6     1     1
+bSize =
+     5     6     1
+hVol =
+    30
+</pre>
+<h2 id="13">Option <tt>display</tt> -- Show Function Progress</h2>
+<p>The <tt>'display'</tt> option accepts one of the following values:</p>
+<div>
+<ul>
+<li>
+<tt>'silent'</tt> : no progress display.</li>
+<li>
+<tt>'waitbar'</tt>: MATLAB progress bar, with estimated time remaining (ETR).</li>
+<li>
+<tt>'verbose'</tt>: prints all progress in the command window, with ETR.</li>
+<li>
+<tt>'summary'</tt>: prints the main steps in the command window.</li>
+</ul>
+</div>
+<h2 id="14">Options as a Struct</h2>
+<p>All options can equivalently be passed as a scalar struct whose field names match the option names (case-insensitive). This is convenient when you want to build options programmatically or share them across multiple calls:</p>
+<pre class="codeinput">opts = struct(<span class="string">'maxSize'</span>,[3,Inf], <span class="string">'maxHV'</span>,10, <span class="string">'maxN'</span>,1);
+[bIdx,bSize,hVol] = findLargestBoxND(true(5,6),opts)
+</pre>
+<pre class="codeoutput">bIdx =
+     1     2     1     5
+bSize =
+     2     5
+hVol =
+    10
+</pre>
+<h2 id="15">No Usable Elements or No Valid Hyperrectangle</h2>
+<p>If the mask contains no usable elements, or if no hyperrectangle satisfies the provided constraints, then <tt>bIdx</tt> and <tt>bSize</tt> are empty, <tt>hyperVol</tt> is zero, and <tt>info</tt> has no <tt>.box</tt> field:</p>
+<pre class="codeinput">x1 = zeros(0,1);
+x2 = zeros(0,1);
+x3 = zeros(0,1);
+[bIdx,bSize,hVol] = findLargestBoxND(x1,x2,x3)
+</pre>
+<pre class="codeoutput">bIdx =
+     []
+bSize =
+     []
+hVol =
+     0
+</pre>
+<h2 id="16">Trailing Singleton Dimensions</h2>
+<p>MATLAB does not keep explicit trailing singleton dimensions in <tt>size</tt>, but a longer constraint vector explicitly requests them. Here a 2D mask is treated as having four dimensions, so <tt>bIdx</tt> has eight columns:</p>
+<pre class="codeinput">mask = true(2,3);
+[bIdx,bSize,hVol] = findLargestBoxND(mask, <span class="string">'minSize'</span>,[1,1,1,1], <span class="string">'maxSize'</span>,[Inf,Inf,1,1])
+</pre>
+<pre class="codeoutput">bIdx =
+     1     2     1     3     1     1     1     1
+bSize =
+     2     3     1     1
+hVol =
+     6
+</pre>
+<p class="footer">
+<br>
+<a href="https://www.mathworks.com/products/matlab/">Published with MATLAB&reg; R2025b</a>
+<br>
+</p>
+</div>
+<!--
+##### SOURCE BEGIN #####
+%% |FINDLARGESTBOXND| User Guide
+%
+% The function |findLargestBoxND| finds the maximum-hypervolume axis-aligned
+% box(es) consisting entirely of usable elements in an N-D boolean mask.
+% TRUE/non-zero values are usable and FALSE/zero values are blocked.
+%
+% The mask can be provided either as a logical/numeric array with two or
+% more dimensions, or as one vector of element indices for each dimension.
+% Optional name-value arguments allow the user to specify the maximum number
+% of matches, as well as limits on the box size(s) and hypervolume(s).
+%
+% Coordinates and size-vector elements are always returned in the order in
+% which the dimensions were supplied. The function is exact and does not
+% use approximations.
+% 
+% For 2D and 3D masks see also |findLargestBox2D| and |findLargestBox3D|
+% respectively, which are specialised for those use-cases.
+%
+%% Basic Usage: One ND Array
+%
+% Each row of |bIdx| represents one box, and gives that box's first and
+% last indices in each dimension (compare with the mask indices):
+mask = false(6,7,5);
+mask(2:5,2:6,2:4) = true; % 4x5x3 = 60
+bIdx = findLargestBoxND(mask)
+%% Output 1: |bIdx| REPLACE_WITH_DASH_DASH Box Indices
+%
+% The first output |bIdx| is an *Nx(Dx2)* matrix with one row for each
+% hyperrectangle found. Its columns are |[r1, r2, c1, c2, etc.]|, where:
+%
+% * |r1|, |r2| REPLACE_WITH_DASH_DASH the first and last *row* indices of the hyperrectangle.
+% * |c1|, |c2| REPLACE_WITH_DASH_DASH the first and last *column* indices of the hyperrectangle.
+% * etc. for all higher dimensions.
+%
+% Every index interval is inclusive of those indices.
+mask = false(6,7,5,4);
+mask(2:5,2:6,2:4,1:3) = true; % 4x5x3x3 = 180
+bIdx = findLargestBoxND(mask)
+%% Output 2: |bSize| REPLACE_WITH_DASH_DASH Box Extents
+%
+% The second output |bSize| is an *NxD* matrix with columns
+% |[height,width,etc.]| giving the extents of each hyperrectangle found:
+[bIdx,bSize] = findLargestBoxND(mask)
+%% Output 3: |hyperVol| REPLACE_WITH_DASH_DASH Number of Elements
+%
+% The third output |hyperVol| is a scalar equal to |height*width*...etc.|
+% (in other words the product of |bSize|, the hypervolume),
+% which is the same value for all of the returned hyperrectangle(s):
+[bIdx,bSize,hVol] = findLargestBoxND(mask)
+%% Output 4: |info| REPLACE_WITH_DASH_DASH Information Structure
+%
+% The fourth output |info| is a structure that captures geometry and
+% execution metadata. It contains the following fields:
+%
+% * |.options|         REPLACE_WITH_DASH_DASH the resolved option values used.
+% * |.numBoxes|        REPLACE_WITH_DASH_DASH the number of boxes returned.
+% * |.inputFormat|     REPLACE_WITH_DASH_DASH 'array' or 'indices'.
+% * |.numDimensions|   REPLACE_WITH_DASH_DASH the number of dimensions.
+% * |.rangesProcessed| REPLACE_WITH_DASH_DASH number of coordinate ranges processed.
+% * |.timeTotal|       REPLACE_WITH_DASH_DASH total execution time in seconds.
+%
+% When at least one hyperrectangle is found, |info| contains the
+% nested structure array |.box| with size *Nx1*,
+% where each scalar struct gives box-specific geometric information:
+[~,~,~,info] = findLargestBoxND(mask)
+info.box(1)
+%% Output 5: |uniHV| REPLACE_WITH_DASH_DASH Union of Hypervolumes
+%
+% The fifth output is the number of distinct elements covered by all
+% returned boxes, i.e. the total hypervolume taking overlaps into account.
+% Calculating the union is memory intensive (it generates a full array).
+[~,~,~,~,uniHV] = findLargestBoxND(mask)
+%% Inputs 1 to D: Index Vectors
+%
+% Instead of a full logical array, supply one vector of usable-element
+% indices for each dimension (at least two vectors must be provided).
+% The k-th elements of all vectors together identify one usable element.
+% The vectors may be rows or columns, need not be sorted, and duplicated
+% elements do not change the result.
+%
+% The index form is useful with sparse data, i.e. the usable elements
+% occupy only a small part of a potentially large coordinate range. The
+% function stays coordinate-based during the recursion, and only builds
+% a small 2D slab at the very end of each branch.
+%
+% Convert a full mask to index vectors using |find| and |ind2sub|.
+% All outputs are identical to the array-input form:
+mask = false(5,6,4,3);
+mask(2:4,2:5,1:3,2:3) = true; % 3x4x3x2 = 72
+[x1,x2,x3,x4] = ind2sub(size(mask),find(mask));
+[bIdx,bSize,hVol] = findLargestBoxND(x1,x2,x3,x4)
+%% Multiple Boxes of Equal Largest Hypervolume
+%
+% When multiple boxes share the largest hypervolume then by default all of
+% them are returned. These boxes may *overlap*! Output |bIdx| then has one
+% row per box. Here the mask contains two boxes both with hypervolume=12:
+mask = false(3,10);
+mask(:,1:4) = true;
+mask(:,7:10) = true;
+[bIdx,bSize,hVol] = findLargestBoxND(mask)
+%% Option |maxN| REPLACE_WITH_DASH_DASH Limit Number of Results
+%
+% Use the |'maxN'| option to limit the number of boxes returned. This is
+% useful when you only need a certain number of results, or when memory
+% usage from many equal boxes is a concern:
+findLargestBoxND(mask, 'maxN',Inf) % default all
+findLargestBoxND(mask, 'maxN',1)   % one box only
+%% Options |minSize| and |maxSize| REPLACE_WITH_DASH_DASH Size Constraints
+%
+% |'minSize'| and |'maxSize'| set inclusive limits on the extents of the
+% returned boxes. Each may be a scalar, which applies to every dimension,
+% or a vector with one element for each dimension.
+%
+% Here the limits are from 2 to 4 elements along dimension 1, from 3 to 5
+% along dimension 2, and from 1 to 2 along dimension 3:
+mask = true(5,6,4);
+[bIdx,bSize,hVol] = findLargestBoxND(mask, 'minSize',[2,3,1], 'maxSize',[4,5,2])
+%% Short Constraint Vectors
+%
+% Vectors that are shorter than the number of dimensions constrain the
+% specified dimensions only. The remaining dimensions are unconstrained
+% (their minimum is 1 and their maximum is Inf). Thus |maxSize=[Inf,3]|
+% places no limit on dimensions 1 and 3, and limits the box extent along
+% dimension 2 to three elements.
+[bIdx,bSize,hVol] = findLargestBoxND(mask, 'maxSize',[Inf,3])
+%% Options |minHV| and |maxHV| REPLACE_WITH_DASH_DASH Hypervolume Constraints
+%
+% |'minHV'| and |'maxHV'| set inclusive limits on the hypervolume (number
+% of elements) of the returned boxes:
+[bIdx,bSize,hVol] = findLargestBoxND(mask, 'minHV',20, 'maxHV',30, 'maxN',1)
+%% Option |display| REPLACE_WITH_DASH_DASH Show Function Progress
+%
+% The |'display'| option accepts one of the following values:
+%
+% * |'silent'| : no progress display.
+% * |'waitbar'|: MATLAB progress bar, with estimated time remaining (ETR).
+% * |'verbose'|: prints all progress in the command window, with ETR.
+% * |'summary'|: prints the main steps in the command window.
+%
+%% Options as a Struct
+%
+% All options can equivalently be passed as a scalar struct whose field
+% names match the option names (case-insensitive). This is convenient
+% when you want to build options programmatically or share them across
+% multiple calls:
+opts = struct('maxSize',[3,Inf], 'maxHV',10, 'maxN',1);
+[bIdx,bSize,hVol] = findLargestBoxND(true(5,6),opts)
+%% No Usable Elements or No Valid Hyperrectangle
+%
+% If the mask contains no usable elements, or if no hyperrectangle
+% satisfies the provided constraints, then |bIdx| and |bSize| are empty,
+% |hyperVol| is zero, and |info| has no |.box| field:
+x1 = zeros(0,1);
+x2 = zeros(0,1);
+x3 = zeros(0,1);
+[bIdx,bSize,hVol] = findLargestBoxND(x1,x2,x3)
+%% Trailing Singleton Dimensions
+%
+% MATLAB does not keep explicit trailing singleton dimensions in |size|,
+% but a longer constraint vector explicitly requests them. Here a 2D mask
+% is treated as having four dimensions, so |bIdx| has eight columns:
+mask = true(2,3);
+[bIdx,bSize,hVol] = findLargestBoxND(mask, 'minSize',[1,1,1,1], 'maxSize',[Inf,Inf,1,1])
+##### SOURCE END #####
+-->
+</body>
+</html>

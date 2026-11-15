@@ -1,4 +1,4 @@
-function [bbox,dims,volume,info] = findLargestBox3D_GUI(varargin)
+function [bIdx,bSize,volume,info] = findLargestBox3D_GUI(varargin)
 % Interactive demonstration of findLargestBox3D cuboid finder.
 %
 % Tri-planar slice GUI for demonstrating the findLargestBox3D largest
@@ -11,7 +11,7 @@ function [bbox,dims,volume,info] = findLargestBox3D_GUI(varargin)
 %   findLargestBox3D_GUI(mask)
 %   findLargestBox3D_GUI(vxR,vxC,vxP)
 %   findLargestBox3D_GUI(...,<name-value options>)
-%   [bbox,dims,volume,info] = findLargestBox3D_GUI(...)
+%   [bIdx,bSize,volume,info] = findLargestBox3D_GUI(...)
 %
 %% Input Arguments %%
 %
@@ -73,7 +73,7 @@ fnhSetVals(egArr,stpo)
 %
 if nargout
 	waitfor(fgh)
-	[bbox,dims,volume,info] = fnhGetVals(nargout);
+	[bIdx,bSize,volume,info] = fnhGetVals(nargout);
 end
 %
 end
@@ -83,8 +83,8 @@ function [uif,svh,gvh] = flb3NewFig(egArr,stpo)
 %
 actIdx  = 1;
 actCand = 0;
-bboxOut = [];
-dimsOut = [];
+bIdxOut = [];
+bSizeOut = [];
 volOut  = 0;
 infoOut = struct();
 memFun  = memoize(@findLargestBox3D);
@@ -442,7 +442,7 @@ txtDims = uitextarea(glBR);
 txtDims.BackgroundColor = clrOut;
 txtDims.Editable = false;
 txtDims.Value = 'X';
-txtDims.Tooltip = '2nd output <dims>: cuboid dimensions [h,w,d] in voxels per row';
+txtDims.Tooltip = '2nd output <bSize>: cuboid dimensions [h,w,d] in voxels per row';
 txtDims.Layout.Row = 3;
 txtDims.Layout.Column = [1,2];
 %
@@ -450,7 +450,7 @@ txtBbox = uitextarea(glBR);
 txtBbox.BackgroundColor = clrOut;
 txtBbox.Editable = false;
 txtBbox.Value = 'X';
-txtBbox.Tooltip = '1st output <bbox>: corner indices [r1,r2, c1,c2, p1,p2] per row';
+txtBbox.Tooltip = '1st output <bIdx>: corner indices [r1,r2, c1,c2, p1,p2] per row';
 txtBbox.Layout.Row = 3;
 txtBbox.Layout.Column = [3,4];
 %
@@ -480,8 +480,8 @@ svh = @flb3SetVals;
 		stpo  = newStpo;
 		%
 		% Reset output state.
-		bboxOut = [];
-		dimsOut = [];
+		bIdxOut = [];
+		bSizeOut = [];
 		volOut  = 0;
 		infoOut = struct();
 		actCand = 0;
@@ -676,7 +676,7 @@ svh = @flb3SetVals;
 %
 	function flb3NavClBk(~, ~, dirn)
 		% Navigate to next (dirn=+1) or previous (dirn=-1) cuboid.
-		nCand = size(bboxOut, 1);
+		nCand = size(bIdxOut, 1);
 		if nCand<1
 			return
 		end
@@ -700,7 +700,7 @@ svh = @flb3SetVals;
 		mask = egArr(actIdx).current;
 		%
 		try
-			[bboxOut, dimsOut, volOut, infoOut] = memFun(mask, stpo);
+			[bIdxOut, bSizeOut, volOut, infoOut] = memFun(mask, stpo);
 		catch ME
 			uif.Pointer = fgp;
 			if startsWith(ME.identifier, 'SC:findLargestBox3D:')
@@ -726,7 +726,7 @@ svh = @flb3SetVals;
 		txtInfo.FontColor = fgc;
 		txtInfo.Value     = txt;
 		%
-		if isempty(bboxOut)
+		if isempty(bIdxOut)
 			txtBbox.Value  = '[]';
 			txtDims.Value  = '[]';
 			txtVol.Value   = 0;
@@ -734,14 +734,14 @@ svh = @flb3SetVals;
 			lblCand.Text   = '0 / 0';
 			btnPrev.Enable = 'off';
 			btnNext.Enable = 'off';
-		else % bbox is Nx6: [r1,r2,c1,c2,p1,p2] per row
-			txtBbox.Value = compose('[%d,%d, %d,%d, %d,%d]', bboxOut);
-			txtDims.Value = compose('[%d,%d,%d]', dimsOut);
+		else % bIdx is Nx6: [r1,r2,c1,c2,p1,p2] per row
+			txtBbox.Value = compose('[%d,%d, %d,%d, %d,%d]', bIdxOut);
+			txtDims.Value = compose('[%d,%d,%d]', bSizeOut);
 			txtVol.Value  = volOut;
 			actCand       = 0;
 			flb3CreateOverlays()
 			flb3UpdateOverlays()
-			nCand          = size(bboxOut, 1);
+			nCand          = size(bIdxOut, 1);
 			lblCand.Text   = 'center';
 			btnPrev.Enable = flb3OnOff(nCand>0);
 			btnNext.Enable = flb3OnOff(nCand>0);
@@ -825,7 +825,7 @@ svh = @flb3SetVals;
 %
 	function flb3CreateOverlays()
 		% Allocate one rectangle per cuboid per slice view.
-		nCand = size(bboxOut, 1);
+		nCand = size(bIdxOut, 1);
 		if ~nCand
 			return
 		end
@@ -834,9 +834,9 @@ svh = @flb3SetVals;
 			recArr{sj} = gobjects(1,nCand);
 		end
 		for kk = 1:nCand
-			r1=bboxOut(kk,1); r2=bboxOut(kk,2);
-			c1=bboxOut(kk,3); c2=bboxOut(kk,4);
-			p1=bboxOut(kk,5); p2=bboxOut(kk,6);
+			r1=bIdxOut(kk,1); r2=bIdxOut(kk,2);
+			c1=bIdxOut(kk,3); c2=bIdxOut(kk,4);
+			p1=bIdxOut(kk,5); p2=bIdxOut(kk,6);
 			ec = colors(kk,:);
 			recArr{1}(kk) = rectangle(axArr(1), ...
 				'Position', [p1-0.5, c1-0.5, p2-p1+1, c2-c1+1], ...
@@ -852,7 +852,7 @@ svh = @flb3SetVals;
 %
 	function flb3UpdateOverlays()
 		% Show or hide rectangles based on current slice positions.
-		nCand = size(bboxOut, 1);
+		nCand = size(bIdxOut, 1);
 		if ~nCand || isempty(recArr{1})
 			return
 		end
@@ -863,9 +863,9 @@ svh = @flb3SetVals;
 			if ~ishghandle(recArr{1}(kk))
 				continue
 			end
-			r1=bboxOut(kk,1); r2=bboxOut(kk,2);
-			c1=bboxOut(kk,3); c2=bboxOut(kk,4);
-			p1=bboxOut(kk,5); p2=bboxOut(kk,6);
+			r1=bIdxOut(kk,1); r2=bIdxOut(kk,2);
+			c1=bIdxOut(kk,3); c2=bIdxOut(kk,4);
+			p1=bIdxOut(kk,5); p2=bIdxOut(kk,6);
 			show = ~actCand || kk==actCand;
 			recArr{1}(kk).Visible = flb3OnOff(show && r1<=curR && curR<=r2);
 			recArr{2}(kk).Visible = flb3OnOff(show && c1<=curC && curC<=c2);
@@ -875,7 +875,7 @@ svh = @flb3SetVals;
 %
 	function flb3CenterOnCand()
 		% Center sliders on the active cuboid, or reset to midpoints for "all".
-		if isempty(bboxOut)
+		if isempty(bIdxOut)
 			return
 		end
 		if ~actCand % "all" view
@@ -883,9 +883,9 @@ svh = @flb3SetVals;
 			flb3SnapSlider(sldArr(2), edtArr(2), round(sldArr(2).Limits(2)/2));
 			flb3SnapSlider(sldArr(3), edtArr(3), round(sldArr(3).Limits(2)/2));
 		else
-			r1=bboxOut(actCand,1); r2=bboxOut(actCand,2);
-			c1=bboxOut(actCand,3); c2=bboxOut(actCand,4);
-			p1=bboxOut(actCand,5); p2=bboxOut(actCand,6);
+			r1=bIdxOut(actCand,1); r2=bIdxOut(actCand,2);
+			c1=bIdxOut(actCand,3); c2=bIdxOut(actCand,4);
+			p1=bIdxOut(actCand,5); p2=bIdxOut(actCand,6);
 			flb3SnapSlider(sldArr(1), edtArr(1), round((r1+r2)/2));
 			flb3SnapSlider(sldArr(2), edtArr(2), round((c1+c2)/2));
 			flb3SnapSlider(sldArr(3), edtArr(3), round((p1+p2)/2));

@@ -16,6 +16,13 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%findLargestBox2D_Test
 function mainfun(chk)
 %
+%% Fifth Output %%
+% 
+% Union hypervolume (5th output): four overlapping boxes cover all but the hole
+M = true(5,5);
+M(3,3) = false;
+chk.i(M).o([1,2,1,5;1,5,1,2;1,5,4,5;4,5,1,5],[2,5;5,2;5,2;2,5],10,@i,24)
+%
 %% Edge Cases %%
 %
 % Empty logical (0x0)
@@ -113,7 +120,7 @@ chk.i(M).o([1,1,5,5;2,2,4,4;3,3,3,3;4,4,2,2;5,5,1,1],[1,1;1,1;1,1;1,1;1,1],1)
 %
 %% maxArea Candidate-Set Bug %%
 %
-% The correct answer is bbox=[1,6,1,4], dims=[6,4], area=24.
+% The correct answer is bIdx=[1,6,1,4], bSize=[6,4], area=24.
 M = true(10,5);
 chk.i(M,'maxArea',24,'maxN',1).o([1,6,1,4],[6,4],24)
 % Strictly targets the flush block: tall block at right edge
@@ -694,8 +701,8 @@ chk.i([1,NaN],1:2).e('SC:findLargestBox2D:pixR:nonfiniteValues')
 chk.i(1:2,[1,Inf]).e('SC:findLargestBox2D:pixC:nonfiniteValues')
 chk.i([1,2.5],1:2).e('SC:findLargestBox2D:pixR:fractionalValues')
 chk.i(1:2,[1,2.5]).e('SC:findLargestBox2D:pixC:fractionalValues')
-chk.i([0,1],1:2).e('SC:findLargestBox2D:pixR:negativeValues')
-chk.i(1:2,[-1,1]).e('SC:findLargestBox2D:pixC:negativeValues')
+chk.i([0,1],1:2).e('SC:findLargestBox2D:pixR:nonpositiveValues')
+chk.i(1:2,[-1,1]).e('SC:findLargestBox2D:pixC:nonpositiveValues')
 %
 % Index vectors must have equal lengths.
 chk.i(1:2,1:3).e('SC:findLargestBox2D:indices:differentLengths')

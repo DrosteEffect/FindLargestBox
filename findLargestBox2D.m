@@ -1,17 +1,17 @@
-function [bbox,dims,area,info,uniA] = findLargestBox2D(mask,varargin)
+function [bIdx,bSize,area,info,uniA] = findLargestBox2D(mask,varargin)
 % Find the largest usable axis-aligned rectangle in a 2D boolean mask.
 %
-% Finds the maximum-area axis-aligned rectangles within a 2D boolean mask
+% Finds the maximum-area axis-aligned rectangle(s) within a 2D boolean mask
 % using a reasonably efficient O(rows*cols) histogram-based algorithm. The
 % mask uses TRUE/non-zero for usable pixels and FALSE/zero for blocked pixels.
 % Runtime depends on the bounding span, not on the number of usable pixels.
 %
 %%% Syntax %%%
 %
-%   bbox = findLargestBox2D(mask)
-%   bbox = findLargestBox2D(pixR,pixC)
-%   bbox = findLargestBox2D(...,<name-value options>)
-%   [bbox,dims,area,info,uniA] = findLargestBox2D(...)
+%   bIdx = findLargestBox2D(mask)
+%   bIdx = findLargestBox2D(pixR,pixC)
+%   bIdx = findLargestBox2D(...,<name-value options>)
+%   [bIdx,bSize,area,info,uniA] = findLargestBox2D(...)
 %
 %% Algorithm %%
 %
@@ -31,23 +31,23 @@ function [bbox,dims,area,info,uniA] = findLargestBox2D(mask,varargin)
 %
 %   >> mask = sparse(10000, 10000);
 %   >> mask(1000:1010, 2000:2050) = 1; % 11x51
-%   >> [bbox, dims, area] = findLargestBox2D(mask)
-%   bbox = [1000,1010, 2000,2050]
-%   dims = [11,51]
+%   >> [bIdx, bSize, area] = findLargestBox2D(mask)
+%   bIdx = [1000,1010, 2000,2050]
+%   bSize = [11,51]
 %   area = 561
 %
 %   >> mask = false(9,9);
 %   >> mask(2:5, 2:3) = true; % 4x2
 %   >> mask(5:7, 3:8) = true; % 3x6
-%   >> [bbox, dims, area] = findLargestBox2D(mask)
-%   bbox = [5,7, 3,8]
-%   dims = [3,6]
+%   >> [bIdx, bSize, area] = findLargestBox2D(mask)
+%   bIdx = [5,7, 3,8]
+%   bSize = [3,6]
 %   area = 18
 %
 %   >> [rows, cols] = find(mask);
-%   >> [bbox, dims, area] = findLargestBox2D(rows,cols)
-%   bbox = [5,7, 3,8]
-%   dims = [3,6]
+%   >> [bIdx, bSize, area] = findLargestBox2D(rows,cols)
+%   bIdx = [5,7, 3,8]
+%   bSize = [3,6]
 %   area = 18
 %
 %   >> [~,~,~,info] = findLargestBox2D(mask);
@@ -98,18 +98,19 @@ function [bbox,dims,area,info,uniA] = findLargestBox2D(mask,varargin)
 %
 %% Output Arguments %%
 %
-%   bbox = Nx4 matrix with columns [r1,r2,c1,c2], the corner indices of
+%   bIdx = Nx4 matrix with columns [r1,r2,c1,c2], the corner indices of
 %          the largest rectangle(s) consisting of usable pixels, where:
 %          r1,c1 = the first row and column indices,
 %          r2,c2 = the last row and column indices,
-%          If no rectangle is found then bbox=[].
-%   dims = Nx2 matrix with columns [h,w], the rectangle size(s), where:
+%          If no rectangle is found then bIdx=[].
+%   bSize = Nx2 matrix with columns [h,w], the rectangle size(s), where:
 %          h,w = the height and width of the rectangle(s), in pixels.
-%          If no rectangle is found then dims=[].
+%          If no rectangle is found then bSize=[].
 %   area = Numeric scalar, the area of the rectangle(s), in pixels.
 %   info = Structure with geometry information about the k-th rectangle:
+%          .box(k).indices   : same as output <bIdx> k-th row
+%          .box(k).size      : same as output <bSize> k-th row
 %          .box(k).area      : same as output <area>
-%          .box(k).indices   : same as output <bbox>
 %          .box(k).corners   : [r1-1/2,r2+1/2,c1-1/2,c2+1/2]
 %          .box(k).diagonal  : distance between farthest corners
 %          .box(k).center    : where the diagonals meet
@@ -129,25 +130,25 @@ function [bbox,dims,area,info,uniA] = findLargestBox2D(mask,varargin)
 %
 % * MATLAB R2008a or later.
 %
-% See also FINDLARGESTBOX2D_GUI FINDLARGESTBOX2D_TEST FINDLARGESTBOX3D
+% See also FINDLARGESTBOX2D_GUI FINDLARGESTBOX2D_TEST
+% FINDLARGESTBOX3D FINDLARGESTBOXND
 % SPARSE FULL FIND SUB2IND ACCUMARRAY POLY2MASK CONVHULL
 % REGIONPROPS IMFILL BWLABEL BWCONNCOMP BWAREAOPEN BWAREAFILT
 tic0 = tic();
-bbox = [];
-dims = [];
 uniA = 0;
+bIdx = [];
+bSize = [];
 area = 0;
 % Release | Feature
 % --------|--------
 % R2016b  | string class & curly brace indexing   [only if string supplied]
 % R2008b  | tic/toc with timer ID: tic0=tic(); ... toc(tic0)
+% R2008a  | onCleanup
 % R2008a  | assert(cond,id,fmt,args...)
 % R2007a  | structfun with function handle and 'UniformOutput',false
 % R2007a  | arrayfun with multiple input arrays: arrayfun(@f,A1,...,An)
 % R2007a  | cellfun with 'UniformOutput',false
 % R2007a  | nested functions
-%
-%% Default Option Values %%
 %
 stpo = struct(... Default option values
 	'display','silent', 'maxN',Inf, 'minArea',1, 'maxArea',Inf,...
@@ -189,11 +190,22 @@ assert(stpo.maxHeight*stpo.maxWidth >= stpo.minArea,...
 %
 switch numel(varargin)
 	case 0
-		if isnumeric(mask)
-			assert(isreal(mask),...
-				'SC:findLargestBox2D:mask:complexData',...
-				'1st input <mask> must be real (not complex).')
-			assert(all(isfinite(mask(:))),...
+		assert(islogical(mask)||isnumeric(mask),...
+			'SC:findLargestBox2D:mask:invalidType',...
+			'1st input <mask> must be a logical, numeric, or a sparse matrix.')
+		assert(ndims(mask)<3,...
+			'SC:findLargestBox2D:mask:invalidSize',...
+			'1st input <mask> must be a 2D matrix.') %#ok<ISMAT>
+		assert(isreal(mask),...
+			'SC:findLargestBox2D:mask:complexData',...
+			'1st input <mask> must be real (not complex).')
+		if isfloat(mask)
+			if issparse(mask)
+				tmpv = nonzeros(mask);
+			else
+				tmpv = mask(:);
+			end
+			assert(all(isfinite(tmpv)),...
 				'SC:findLargestBox2D:mask:nonfiniteData',...
 				'1st input <mask> must have finite values only (not Inf/NaN).')
 		end
@@ -208,12 +220,6 @@ switch numel(varargin)
 		else
 			info.inputFormat = 'matrix';
 			isrc = false;
-			assert(islogical(mask)||isnumeric(mask),...
-				'SC:findLargestBox2D:mask:invalidType',...
-				'1st input <mask> must be a logical, numeric, or a sparse matrix.')
-			assert(ndims(mask)<3,...
-				'SC:findLargestBox2D:mask:invalidSize',...
-				'1st input <mask> must be a 2D matrix.') %#ok<ISMAT>
 			tmpr = any(mask,2);
 			tmpc = any(mask,1);
 			minr = find(tmpr,1,'first');
@@ -245,20 +251,18 @@ elseif isrc % sparse or indices
 	rIdx = accumarray(pixR,pixC,[maxr,1], @(x){x}, {[]});
 end
 %
-assert((maxr*maxc)<=9007199254740992, ...flintmax('double') = 2^53
-	'SC:findLargestBox2D:areaTooLarge', ...
-	'Index area (%dx%d) exceeds 2^53, use smaller dimensions.',maxr,maxc);
+%% Display Setup %%
 %
-wsvs = strcmpi(stpo.display,'verbose') + ...-1:progress 1:verbose 2:summary
+wsvs = strcmpi(stpo.display,'verbose') + ...-1:waitbar 1:verbose 2:summary
 	2*strcmpi(stpo.display,'summary') - strcmpi(stpo.display,'waitbar');
 %
 if wsvs
 	mfnm = mfilename();
-	rItr = 1+maxr-minr;
-	cItr = 1+maxc-minc;
+	rItr = 1 + maxr - minr;
+	cItr = 1 + maxc - minc;
 	tItr = rItr*cItr;
 	if wsvs>0
-		fprintf('%s:  Starting ...\n',mfnm);
+		fprintf('%s:  Starting ...\n',mfnm)
 	end
 	if wsvs<0
 		wBar = waitbar(0,'Starting ...', 'Name',mfnm);
@@ -288,7 +292,7 @@ for rr = minr:maxr
 		rOne = logical(mask(rr,1:maxc));
 	end
 	% Update cumulative heights
-	heights(rOne)  = heights(rOne) + 1;
+	heights = heights + 1;
 	heights(~rOne) = 0;
 	% Find largest rectangle in current histogram using stack-based algorithm
 	stackSize = 0;
@@ -300,10 +304,10 @@ for rr = minr:maxr
 			tETR = flb2TimeText(toc(tic0)*(tItr-nItr)./nItr);
 			tTmp = sprintf('%d of %d    ETR: %s', nItr+1, tItr, tETR);
 			if wsvs>0
-				fprintf('%s:  %s\n', mfnm, tTmp);
+				fprintf('%s:  %s\n', mfnm, tTmp)
 			end
 			if wsvs<0
-				waitbar(nItr./tItr, wBar, tTmp);
+				waitbar(nItr./tItr, wBar, tTmp)
 			end
 		end
 		%
@@ -339,17 +343,17 @@ end
 %% Outputs %%
 %
 if wsvs>0
-	fprintf('%s:  Generating outputs...\n', mfnm);
+	fprintf('%s:  Generating outputs...\n', mfnm)
 end
 if wsvs<0
-	waitbar(1, wBar, 'Generating outputs...');
+	waitbar(1, wBar, 'Generating outputs...')
 end
 %
 if area
 	bestR2 = bestR1 + bestHt - 1;
 	bestC2 = bestC1 + bestWd - 1;
-	bbox = [bestR1,bestR2,bestC1,bestC2];
-	dims = [bestHt,bestWd];
+	bIdx = [bestR1,bestR2,bestC1,bestC2];
+	bSize = [bestHt,bestWd];
 	%
 	if nargout>3
 		info.numBoxes = numel(bestR1);
@@ -374,12 +378,21 @@ if wsvs>0
 	fprintf('%s:  Completed in %s\n', mfnm, flb2TimeText(info.timeTotal))
 end
 %
+%% Nested Functions %%
+%
 	function flb2Candidate(popH,popC,popW,rr)
 		% Evaluate one histogram rectangle and update the best candidates.
 		Hmax = min(popH, stpo.maxHeight);
 		Wmax = min(popW, stpo.maxWidth);
+		if Hmax*Wmax<area
+			return % cannot match or beat the current best
+		end
+		Hmin = stpo.minHeight;
+		if isinf(stpo.maxArea) % only the tallest shape can be the largest
+			Hmin = max(Hmin,Hmax);
+		end
 		effA = 0;
-		for eH = stpo.minHeight:Hmax
+		for eH = Hmin:Hmax
 			eW = min(Wmax,floor(stpo.maxArea/eH));
 			if eW>=stpo.minWidth && (eH*eW)>effA
 				effA = eH*eW;
@@ -388,7 +401,7 @@ end
 		% Collect ALL (eH,eW) shape pairs that achieve effA
 		if effA>=stpo.minArea
 			shapes = zeros(0,2);
-			for eH = stpo.minHeight:Hmax
+			for eH = Hmin:Hmax
 				eW = min(Wmax, floor(stpo.maxArea/eH));
 				if eH*eW==effA && eW>=stpo.minWidth
 					shapes(end+1,:) = [eH,eW]; %#ok<AGROW>
@@ -407,9 +420,9 @@ end
 						effH = shapes(si,1);
 						effW = shapes(si,2);
 						for dR = 0:(popH-effH)
-							r1c = rr-popH+1+dR;
+							r1c = rr - popH + 1 + dR;
 							for dC = 0:(popW-effW)
-								c1c = popC+dC;
+								c1c = popC + dC;
 								if numel(bestR1)>=stpo.maxN
 									break
 								end
@@ -452,14 +465,14 @@ assert(isinteger(inp) || all(fix(inp)==inp),...
 	sprintf('SC:findLargestBox2D:%s:fractionalValues',anm),...
 	'%s input <%s> must not contain fractional values',ord,anm)
 assert(all(inp>0),...
-	sprintf('SC:findLargestBox2D:%s:negativeValues',anm),...
+	sprintf('SC:findLargestBox2D:%s:nonpositiveValues',anm),...
 	'%s input <%s> must not contain zero/negative values',ord,anm)
 out = double(inp(:));
 end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%flb2CheckIndex
 function ss = flb2Geometry(bR1,bR2,bC1,bC2,bHt,bWd)
 % Return basic geometry information about the provided rectangle.
-ss = struct('indices',[bR1,bR2,bC1,bC2]); % 1x4
+ss = struct('indices',[bR1,bR2,bC1,bC2], 'size',[bHt,bWd]); % 1x4, 1x2
 ss.corners = [bR1-0.5, bR2+0.5, bC1-0.5, bC2+0.5]; % 1x4
 ss.center  = ss.corners*[1,0; 1,0; 0,1; 0,1]./2; % 1x2
 ss.height = bHt;

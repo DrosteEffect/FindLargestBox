@@ -1,19 +1,19 @@
-function test_mat_fun_check()
+function privateMatCheck()
 % Quick sanity check of the findLargestBox test class.
 %
 %% Dependencies %%
 %
 % * MATLAB R2017a or later.
-% * test_mat_fun.m
+% * privateMatChk.m
 %
-% See also TEST_MAT_FUN
-obj = test_mat_fun(@deal);
+% See also PRIVATEMATCHK
+obj = privateMatChk(@deal);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check
 obj.finish()
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_mat_fun_check
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%privateMatCheck
 function mainfun(chk)
 % All should pass:
 chk.i([],'',{},"X").o([],'',{},"X")

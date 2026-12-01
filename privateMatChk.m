@@ -1,4 +1,4 @@
-classdef test_mat_fun < handle
+classdef privateMatChk < handle
 	% Class for comparing actual function output against expected output.
 	%
 	%% Dependencies %%
@@ -18,7 +18,7 @@ classdef test_mat_fun < handle
 		cntFlg = true; % count vs compare
 	end
 	methods
-		function obj = test_mat_fun(fnh) % constructor
+		function obj = privateMatChk(fnh) % constructor
 			dbs = dbstack();
 			fmt = '%s|%3d:';
 			try %#ok<TRYNC> Octave
@@ -140,7 +140,7 @@ classdef test_mat_fun < handle
 		end
 	end
 end
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%test_mat_fun
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%privateMatChk
 function varargout = myWaitbar(varargin)
 % Protect against systems that do not support graphics, e.g. FEX.
 varargout = cell(1,nargout);

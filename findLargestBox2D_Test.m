@@ -4,10 +4,10 @@ function findLargestBox2D_Test()
 %% Dependencies %%
 %
 % * MATLAB R2009b or later.
-% * findLargestBox2D.m and test_mat_fun.m
+% * findLargestBox2D.m and privateMatChk.m
 %
-% See also FINDLARGESTBOX2D TEST_MAT_FUN
-obj = test_mat_fun(@findLargestBox2D);
+% See also FINDLARGESTBOX2D PRIVATEMATCHK
+obj = privateMatChk(@findLargestBox2D);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check

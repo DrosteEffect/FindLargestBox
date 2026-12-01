@@ -4,10 +4,10 @@ function findLargestBoxND_Test()
 %% Dependencies %%
 %
 % * MATLAB R2009b or later.
-% * findLargestBoxND.m and test_mat_fun.m
+% * findLargestBoxND.m and privateMatChk.m
 %
-% See also FINDLARGESTBOXND TEST_MAT_FUN
-obj = test_mat_fun(@findLargestBoxND);
+% See also FINDLARGESTBOXND PRIVATEMATCHK
+obj = privateMatChk(@findLargestBoxND);
 mainfun(obj) % count
 obj.start()
 mainfun(obj) % check

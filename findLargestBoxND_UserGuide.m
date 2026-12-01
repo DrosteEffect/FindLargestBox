@@ -78,10 +78,11 @@ info.box(1)
 % The vectors may be rows or columns, need not be sorted, and duplicated
 % elements do not change the result.
 %
-% The index form is useful with sparse data, i.e. the usable elements
-% occupy only a small part of a potentially large coordinate range. The
-% function stays coordinate-based during the recursion, and only builds
-% a small 2D slab at the very end of each branch.
+% The index form is useful when relatively few usable elements occupy a
+% reasonably compact part of the coordinate space. The function stays
+% coordinate-based during the recursion and avoids a full N-D mask until the
+% terminal 2D stage, but range iteration and terminal 2D matrix sizes still
+% depend on occupied coordinate spans.
 %
 % Convert a full mask to index vectors using |find| and |ind2sub|.
 % All outputs are identical to the array-input form:
@@ -91,18 +92,23 @@ mask(2:4,2:5,1:3,2:3) = true; % 3x4x3x2 = 72
 [bIdx,bSize,hVol] = findLargestBoxND(x1,x2,x3,x4)
 %% Multiple Boxes of Equal Largest Hypervolume
 %
-% When multiple boxes share the largest hypervolume then by default all of
-% them are returned. These boxes may *overlap*! Output |bIdx| then has one
-% row per box. Here the mask contains two boxes both with hypervolume=12:
+% Depending on the mask and the specified constraints, multiple
+% hyperrectangles may attain the same largest admissible hypervolume. By
+% default all of them are returned, and they may *overlap*! Enumerating and
+% storing many equal-hypervolume hyperrectangles can require substantial
+% additional time and memory. Output |bIdx| then has one row per
+% hyperrectangle. Here the mask contains two hyperrectangles both with
+% hypervolume=12:
 mask = false(3,10);
 mask(:,1:4) = true;
 mask(:,7:10) = true;
 [bIdx,bSize,hVol] = findLargestBoxND(mask)
 %% Option |maxN| -- Limit Number of Results
 %
-% Use the |'maxN'| option to limit the number of boxes returned. This is
-% useful when you only need a certain number of results, or when memory
-% usage from many equal boxes is a concern:
+% The |'maxN'| option sets the maximum number of equal-hypervolume
+% hyperrectangles returned. If more equal-hypervolume hyperrectangles exist,
+% only the first |maxN| encountered by the algorithm are returned. The default
+% value |Inf| imposes no finite limit:
 findLargestBoxND(mask, 'maxN',Inf) % default all
 findLargestBoxND(mask, 'maxN',1)   % one box only
 %% Options |minSize| and |maxSize| -- Size Constraints

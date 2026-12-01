@@ -2,9 +2,8 @@
 %
 % The function
 % |findLargestBox2D| finds the maximum-area axis-aligned rectangle(s)
-% within a 2D boolean mask using a reasonably efficient
-% <https://en.wikipedia.org/wiki/Big_O_notation O(rows*cols)>
-% histogram-based algorithm.
+% within a 2D boolean mask using a histogram search whose basic unconstrained
+% cost is <https://en.wikipedia.org/wiki/Big_O_notation O(rows*cols)> .
 %
 % The function accepts the mask as a logical matrix, a numeric matrix, a
 % sparse matrix, or as row- and column-index vectors. Optional name-value
@@ -79,13 +78,19 @@ mask(1000:1010, 2000:2050) = 1; % 11x51 = 561
 % Instead of a full matrix, you can supply two vectors of row and column
 % indices of the usable pixels. This is convenient when working with the
 % output of |find| and avoids constructing a large dense matrix.
+% Index input is most effective when the usable pixels occupy a reasonably
+% compact coordinate span. Runtime and some indexing storage depend on the
+% occupied row/column spans and maximum index values, not only on the number
+% of supplied coordinates.
 % All output arguments are identical to the matrix-input form:
 [pixR, pixC] = find(mask);
 [bIdx,bSize,area] = findLargestBox2D(pixR, pixC)
 %% Multiple Rectangles of Equal Largest Area
 %
-% When multiple rectangles have the same largest area then by default
-% all *N* of them are returned. These rectangles may *overlap*!
+% Depending on the mask and the specified constraints, multiple rectangles
+% may attain the same largest admissible area. By default all *N* of them are
+% returned, and these rectangles may *overlap*! Enumerating and storing many
+% equal-area rectangles can require substantial additional time and memory.
 % Output |bIdx| will then have size *Nx4* (one row per rectangle), and
 % |info.box| will be an *Nx1* struct array (one element per rectangle).
 %
@@ -96,9 +101,10 @@ mask(3:7, 15:18) = true; % 5x4 = 20
 [bIdx,bSize,area,info] = findLargestBox2D(mask)
 %% Option |maxN| -- Limit Number of Results
 %
-% Use the |'maxN'| option to limit the number of rectangles returned.
-% This is useful when you only need the first occurrence, or when memory
-% usage from many duplicates is a concern.
+% The |'maxN'| option sets the maximum number of equal-area rectangles
+% returned. If more equal-area rectangles exist, only the first |maxN|
+% encountered by the algorithm are returned. The default value |Inf| imposes
+% no finite limit.
 %
 % For example, setting |maxN=1| returns a maximum of one rectangle:
 findLargestBox2D(mask, 'maxN',Inf) % default all

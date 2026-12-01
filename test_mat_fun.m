@@ -135,6 +135,7 @@ classdef test_mat_fun < handle
 				end
 				obj.cntFld = obj.cntFld + any(boo);
 				obj.inpArg = {};
+				obj.outExp = {};
 			end
 		end
 	end

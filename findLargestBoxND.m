@@ -4,7 +4,9 @@ function [bIdx,bSize,hyperVol,info,uniHV] = findLargestBoxND(mask,varargin)
 % Finds the maximum-hypervolume axis-aligned hyperrectangle(s) within an
 % N-dimensional boolean mask using an exact recursive slab-collapse
 % algorithm. Array input remains array-based throughout. Index-vector
-% input remains coordinate-based until the final 2D matrix is created.
+% input remains coordinate-based until the final 2D matrix is created. It
+% avoids a full N-D mask until that terminal stage, but range iteration and
+% terminal 2D matrix sizes still depend on the occupied coordinate spans.
 %
 %%% Syntax %%%
 %
@@ -27,8 +29,13 @@ function [bIdx,bSize,hyperVol,info,uniHV] = findLargestBoxND(mask,varargin)
 % An estimate of the algorithm complexity, where:
 % M = product of the two largest dimension sizes, and
 % S = product of all other dimension sizes, then:
-% Time complexity:  O(M*S^2)
-% Space complexity: O(M*S) for the permuted mask (if the dimensions were reordered)
+% Core search time: O(M*S^2)
+% Working memory:   O(M*S) for the permuted mask (if the dimensions were reordered)
+%
+% Size and hypervolume constraints may add candidate-evaluation work. When the
+% mask and constraints produce multiple equal-hypervolume hyperrectangles,
+% enumerating and storing them adds result-dependent time and memory, subject
+% to the <maxN> limit.
 %
 %% Examples %%
 %
@@ -78,7 +85,7 @@ function [bIdx,bSize,hyperVol,info,uniHV] = findLargestBoxND(mask,varargin)
 %           | 'verbose'       | Print all progress in the command window.
 %           | 'waitbar'       | Progress bar with estimated time remaining.
 % ----------|-----------------|--------------------------------------------
-% maxN      | 1<=maxN<=Inf**  | The maximum number of boxes to return.
+% maxN      | 1<=maxN<=Inf**  | Maximum number of equal-hypervolume hyperrectangles.
 % ----------|-----------------|--------------------------------------------
 % minHV     | **1<=minHV<Inf  | The minimum hypervolume (# of elements).
 % ----------|-----------------|--------------------------------------------

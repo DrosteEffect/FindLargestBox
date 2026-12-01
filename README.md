@@ -32,7 +32,7 @@ The same early exits apply as in 3D: iteration over a range stops as soon as the
 
 ## What These Functions Can Do ##
 
-These functions find one or more rectangles, cuboids or hyperrectangles of the same maximum size. All three accept flexible input formats including logical or numeric matrices and arrays, sparse matrices (2D only, since MATLAB does not support native 3D sparse arrays), and index vectors specifying coordinates. An optional `maxN` parameter controls how many results are returned (all with the same area or volume or hypervolume).
+These functions find one or more rectangles, cuboids or hyperrectangles of the same maximum size. All three accept flexible input formats including logical or numeric matrices and arrays, sparse matrices (2D only, since MATLAB does not support native 3D sparse arrays), and index vectors specifying coordinates. An optional `maxN` parameter controls how many equal-area rectangles, equal-volume cuboids, or equal-hypervolume hyperrectangles are returned.
 
 The algorithms find exact, globally optimal solutions. They do not use heuristics or approximations, so the returned box is guaranteed to have the maximum possible area, volume or hypervolume among all axis-aligned candidates. All three functions also accept optional size constraints (minimum/maximum area, volume or hypervolume, and per-dimension sizes) to restrict results to a desired range.
 
@@ -78,7 +78,7 @@ All functions accept options supplied either as a scalar structure or as comma-s
 | Field Name  | Default    | Description |
 |-------------|------------|-------------|
 | `display`   | `'silent'` | Feedback level: `'silent'`, `'summary'`, `'verbose'`, or `'waitbar'` |
-| `maxN`      | `Inf`      | Maximum number of rectangles/cuboids to return |
+| `maxN`      | `Inf`      | Maximum number of equal-area rectangles/equal-volume cuboids to return |
 | `minArea`   | `1`        | Minimum rectangle area in pixels (2D only) |
 | `maxArea`   | `Inf`      | Maximum rectangle area in pixels (2D only) |
 | `minVolume` | `1`        | Minimum cuboid volume in voxels (3D only) |
@@ -95,7 +95,7 @@ All functions accept options supplied either as a scalar structure or as comma-s
 | Field Name | Default    | Description |
 |------------|------------|-------------|
 | `display`  | `'silent'` | Feedback level: `'silent'`, `'summary'`, `'verbose'`, or `'waitbar'` |
-| `maxN`     | `Inf`      | Maximum number of hyperrectangles to return |
+| `maxN`     | `Inf`      | Maximum number of equal-hypervolume hyperrectangles to return |
 | `minHV`    | `1`        | Minimum hypervolume in elements |
 | `maxHV`    | `Inf`      | Maximum hypervolume in elements |
 | `minSize`  | `1`        | Minimum box size: a whole-number scalar (applies to every dimension) or a vector (one value per dimension) |
@@ -271,10 +271,10 @@ When several boxes share the maximum size they are returned in the order that th
 
 ## Performance Characteristics ##
 
-The core 2D function has O(rows × cols) time complexity, which is optimal since every element must be examined. In practice, performance varies with data patterns, as masks with many consecutive usable elements benefit from better cache performance and fewer stack operations. For sparse or index-based inputs, only one row at a time is constructed in memory, providing significant memory savings. Dimension/area constraints, enumeration of equal optima, and duplicate suppression can also add to the processing.
+The basic 2D histogram search has O(rows × cols) time complexity, which is optimal since every element must be examined, and O(cols) working memory. In practice, performance varies with data patterns, as masks with many consecutive usable elements benefit from better cache performance and fewer stack operations. Size and area constraints may add candidate-evaluation work. When the mask and constraints produce multiple equal-area rectangles, enumerating and storing them adds result-dependent time and memory, subject to the `maxN` limit. Duplicate suppression can add further processing.
 
-The core 3D function has O(M × N²) time complexity, where N is the minimum dimension and M is the product of the other two. The automatic selection of the smallest dimension for iteration can noticeably impact performance. For a 100×200×50 mask, iterating along the smallest dimension (50) requires about 50 million operations, whereas iterating along the largest dimension (200) would require about 200 million operations (a 4-fold difference).
+The core 3D search has O(M × N²) time complexity, where N is the minimum dimension and M is the product of the other two. The automatic selection of the smallest dimension for iteration can noticeably impact performance. For a 100×200×50 mask, iterating along the smallest dimension (50) requires about 50 million operations, whereas iterating along the largest dimension (200) would require about 200 million operations (a 4-fold difference). Size and volume constraints may add candidate-evaluation work. When the mask and constraints produce multiple equal-volume cuboids, enumerating and storing them adds result-dependent time and memory, subject to the `maxN` limit.
 
-The ND function has O(M × S²) time complexity, where M is the product of the two largest dimension sizes and S is the product of all the other dimension sizes. Sorting the dimensions in ascending order puts the largest sizes in the cheap terminal 2D step and the smallest sizes in the expensive slab ranges, which minimises S. For three dimensions this is the same cost as `findLargestBox3D`, but each extra dimension multiplies the number of slab ranges, so masks with many dimensions should have small sizes in all but the two largest dimensions.
+The core ND search has O(M × S²) time complexity, where M is the product of the two largest dimension sizes and S is the product of all the other dimension sizes. Sorting the dimensions in ascending order puts the largest sizes in the cheap terminal 2D step and the smallest sizes in the expensive slab ranges, which minimises S. For three dimensions this is the same cost as `findLargestBox3D`, but each extra dimension multiplies the number of slab ranges, so masks with many dimensions should have small sizes in all but the two largest dimensions. Size and hypervolume constraints may add candidate-evaluation work. When the mask and constraints produce multiple equal-hypervolume hyperrectangles, enumerating and storing them adds result-dependent time and memory, subject to the `maxN` limit.
 
-Memory usage is carefully optimised in all three functions. Use of optional arguments can affect both the time and memory complexity. The 2D function requires only O(cols) working memory regardless of input format. The 3D function stores one 2D slab whose size is determined by the two largest dimensions when using array input, or performs coordinate set operations without creating full masks when using index input. The ND function permutes the array once (a copy is made only if the dimensions are reordered) and then holds one slab per recursion level, while index input performs coordinate set operations until the final 2D matrix is created. For very large sparse datasets, index input can reduce memory requirements by orders of magnitude.
+Memory usage is carefully optimised in all three functions. For sparse or index input, the 2D function materialises only one pixel row at a time, but runtime and indexing storage still depend on the occupied row and column spans and maximum index values. The 3D function stores one 2D slab whose size is determined by the two largest dimensions when using array input, or performs coordinate set operations without creating a full 3D mask when using index input. Coordinate intersection can greatly reduce memory use when the coordinate distribution is suitable, but runtime still depends on coordinate span as well as the number and arrangement of usable voxels. The ND function permutes the array once (a copy is made only if the dimensions are reordered) and then holds one slab per recursion level, while index input performs coordinate set operations until the final 2D matrix is created. Index input avoids a full N-D mask until the terminal 2D stage, but range iteration and terminal 2D matrix sizes still depend on occupied coordinate spans.

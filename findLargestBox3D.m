@@ -27,11 +27,16 @@ function [bIdx,bSize,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %       - Apply depth bounds and blocked-slab early exit
 % 3. Map final box back to original coordinate system
 %
-% Time complexity:  O(M*N^2) where N = min dimension, M = product of the other two dimension sizes
-% Space complexity: O(M) for the 2D slab footprint
+% Core search time: O(M*N^2) where N = min dimension, M = product of the other two dimension sizes
+% Working memory:   O(M) for the 2D slab footprint
 %
-% For index inputs, no explicit mask matrices are created - all processing
-% is done using coordinate intersection, providing massive memory savings.
+% Size and volume constraints may add candidate-evaluation work. When the mask
+% and constraints produce multiple equal-volume cuboids, enumerating and
+% storing them adds result-dependent time and memory, subject to the <maxN>
+% limit. For index inputs, coordinate intersection avoids a full 3D mask and
+% can greatly reduce memory use when the coordinate distribution is suitable,
+% but runtime still depends on coordinate span as well as the number and
+% arrangement of usable voxels.
 %
 %% Examples %%
 %
@@ -72,7 +77,7 @@ function [bIdx,bSize,volume,info,uniV] = findLargestBox3D(mask,varargin)
 %           | 'verbose'      | Print all progress in the command window.
 %           | 'waitbar'      | Progress bar with estimated time remaining.
 % ----------|----------------|---------------------------------------------
-% maxN      | 1<=maxN<=Inf** | The maximum number of cuboids to return.
+% maxN      | 1<=maxN<=Inf** | Maximum number of equal-volume cuboids.
 % ----------|----------------|---------------------------------------------
 % minVolume | **1<=minV<=Inf | The minimum cuboid volume (# of voxels).
 % ----------|----------------|---------------------------------------------

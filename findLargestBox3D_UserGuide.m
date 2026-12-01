@@ -73,15 +73,19 @@ info.box(1)
 % Instead of a full 3D array, you can supply three vectors of row, column,
 % and page indices of the usable voxels. This is convenient when working
 % with the output of |find| and |ind2sub| and avoids constructing a large
-% dense mask.
+% dense mask. Coordinate intersection can greatly reduce memory use when the
+% coordinate distribution is suitable, but runtime still depends on coordinate
+% span as well as the number and arrangement of usable voxels.
 %
 % All output arguments are identical to the array-input form:
 [voxR, voxC, voxP] = ind2sub(size(mask), find(mask));
 [bIdx,bSize,volume] = findLargestBox3D(voxR, voxC, voxP)
 %% Multiple Cuboids of Equal Largest Volume
 %
-% When multiple cuboids have the same largest volume then by default all
-% *N* of them are returned. These cuboids may *overlap*!
+% Depending on the mask and the specified constraints, multiple cuboids may
+% attain the same largest admissible volume. By default all *N* of them are
+% returned, and these cuboids may *overlap*! Enumerating and storing many
+% equal-volume cuboids can require substantial additional time and memory.
 % Output |bIdx| will then have size *Nx6* (one row per cuboid), and
 % |info.box| will be an *Nx1* struct array (one element per cuboid).
 %
@@ -92,9 +96,10 @@ mask(6:12, 10:12, 6:7) = true;  % 7x3x2 = 42
 [bIdx,bSize,volume] = findLargestBox3D(mask)
 %% Option |maxN| -- Limit Number of Results
 %
-% Use the |'maxN'| option to limit the number of cuboids returned.
-% This is useful when you only need the first occurrence, or when memory
-% usage from many duplicates is a concern.
+% The |'maxN'| option sets the maximum number of equal-volume cuboids
+% returned. If more equal-volume cuboids exist, only the first |maxN|
+% encountered by the algorithm are returned. The default value |Inf| imposes
+% no finite limit.
 %
 % For example, setting |maxN=1| returns a maximum of one cuboid:
 findLargestBox3D(mask, 'maxN',Inf) % default all

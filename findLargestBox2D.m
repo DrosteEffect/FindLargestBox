@@ -2,7 +2,7 @@ function [bIdx,bSize,area,info,uniA] = findLargestBox2D(mask,varargin)
 % Find the largest usable axis-aligned rectangle in a 2D boolean mask.
 %
 % Finds the maximum-area axis-aligned rectangle(s) within a 2D boolean mask
-% using a reasonably efficient O(rows*cols) histogram-based algorithm. The
+% using a histogram search whose basic unconstrained cost is O(rows*cols). The
 % mask uses TRUE/non-zero for usable pixels and FALSE/zero for blocked pixels.
 % Runtime depends on the bounding span, not on the number of usable pixels.
 %
@@ -20,12 +20,15 @@ function [bIdx,bSize,area,info,uniA] = findLargestBox2D(mask,varargin)
 % 2. For each row, find the largest rectangle in that histogram,
 % 3. Track the global maximum across all rows.
 %
-% Time  complexity: O(rows*cols)
-% Space complexity: O(cols)
+% Basic search time: O(rows*cols)
+% Working memory:    O(cols)
 %
-% Optional arguments detrimentally affect the time/space complexity.
-% For sparse/index inputs, only one row at a time is created in full,
-% providing significant memory savings for very sparse data.
+% Size and area constraints may add candidate-evaluation work. When the mask
+% and constraints produce multiple equal-area rectangles, enumerating and
+% storing them adds result-dependent time and memory, subject to the <maxN>
+% limit. For sparse/index inputs, only one pixel row is materialised at a time,
+% but runtime and indexing storage still depend on the occupied row/column
+% spans and maximum index values.
 %
 %% Examples %%
 %
@@ -72,7 +75,7 @@ function [bIdx,bSize,area,info,uniA] = findLargestBox2D(mask,varargin)
 %           | 'verbose'      | Print all progress in the command window.
 %           | 'waitbar'      | Progress bar with estimated time remaining.
 % ----------|----------------|---------------------------------------------
-% maxN      | 1<=maxN<=Inf** | The maximum number of rectangles to return.
+% maxN      | 1<=maxN<=Inf** | Maximum number of equal-area rectangles.
 % ----------|----------------|---------------------------------------------
 % minArea   | **1<=minA<Inf  | The minimum rectangle area (# of pixels).
 % ----------|----------------|---------------------------------------------
